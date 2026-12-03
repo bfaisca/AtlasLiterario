@@ -11,6 +11,17 @@
       content="Atlas Literário — catalogue suas leituras e descubra o mundo pelos livros que você leu."
     />
     <title>Atlas Literário</title>
+    <script>
+      // Aplica o tema salvo antes da primeira pintura (evita o flash do tema errado). Padrão: escuro.
+      try {
+        var t = localStorage.getItem('atlas.theme')
+        if (t === 'light') {
+          document.documentElement.dataset.theme = 'light'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f6f3ec')
+          document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

@@ -97,6 +97,10 @@ Backend: endpoints de mapa e de detalhe por país usando o `MapAggregator`. Fron
 - Validação: backend 396 testes e frontend 436 testes passando; `vue-tsc`, eslint, prettier e `npm run build` limpos.
 - Pendente: publicar (commit/push autorizado) e conferir no ambiente real.
 
+## Tema claro e escuro ✅ (2026-12-03)
+
+Só frontend. O escuro continua o padrão (`:root`); o claro é `:root[data-theme='light']` em `styles/tokens.css`. `composables/useTheme.ts` guarda a escolha em `localStorage` (`atlas.theme`, com try/catch), aplica `data-theme`/meta tags e troca a paleta do mapa (`mapPalette` em `useColorScale.ts`); script em `index.html` evita o flash do tema errado. Botão `ThemeToggle` na barra lateral, no topo (mobile) e nas telas de login. No claro, a escala do mapa é invertida (mais livros = mais escuro). Cores fixas dos componentes viraram tokens.
+
 ## Preparação para publicação (Vercel + Render + Neon) 🔶 (2026-11-24)
 - Código: cabeçalhos de proxy (`ForwardedHeaders:Enabled`), limite de tentativas por IP nos endpoints de credencial, Swagger UI desligada em `Production`. Backend: 395 testes passando (6 novos em `DeploymentHardeningTests`; os de PostgreSQL real continuam fora de alcance).
 - Documentação: `docs/deployment.md`; `frontend/atlas-literario-web/vercel.json` com URL do Render a preencher.

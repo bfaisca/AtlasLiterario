@@ -231,8 +231,8 @@ const unknownCopy = 'de autor sem nacionalidade conhecida'
   max-width: calc(100% - 2 * var(--space-4));
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
-  background: rgb(12 22 38 / 0.92);
-  border: 1px solid rgb(242 196 109 / 0.35);
+  background: var(--color-glass);
+  border: 1px solid var(--color-warning-line);
   color: var(--color-warning);
   font-size: var(--text-sm);
 }
@@ -247,7 +247,7 @@ const unknownCopy = 'de autor sem nacionalidade conhecida'
   padding: var(--space-5);
   text-align: center;
   border-radius: var(--radius-lg);
-  background: rgb(10 18 32 / 0.92);
+  background: var(--color-glass);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
 }
@@ -285,7 +285,7 @@ const unknownCopy = 'de autor sem nacionalidade conhecida'
   gap: 2px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: rgb(12 22 38 / 0.95);
+  background: var(--color-glass);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
   font-size: var(--text-sm);

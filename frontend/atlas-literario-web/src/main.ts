@@ -3,9 +3,12 @@ import { createApp } from 'vue'
 import { tokenManager } from '@/api/tokenManager'
 import App from './App.vue'
 import { router } from './router'
+import { initTheme } from './composables/useTheme'
 import { useAuthStore } from './stores/auth'
 import { useUiStore } from './stores/ui'
 import './styles/main.css'
+
+initTheme()
 
 const app = createApp(App)
 const pinia = createPinia()

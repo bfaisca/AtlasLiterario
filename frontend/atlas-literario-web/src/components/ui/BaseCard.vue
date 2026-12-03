@@ -19,7 +19,7 @@ withDefaults(
 .card {
   position: relative;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.018), transparent 40%), var(--color-surface);
+    linear-gradient(180deg, var(--color-card-sheen), transparent 40%), var(--color-surface);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);

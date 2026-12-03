@@ -169,7 +169,7 @@ function goToList() {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-brass-soft);
-  border: 1px solid rgb(227 191 124 / 0.25);
+  border: 1px solid var(--color-brass-line);
   color: var(--color-brass-strong);
   font-size: var(--text-xs);
 }

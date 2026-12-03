@@ -275,7 +275,7 @@ function sourceLabel(result: BookSearchResultDto): string {
 }
 .search__type.is-active {
   color: var(--color-brass-strong);
-  border-color: rgb(227 191 124 / 0.45);
+  border-color: var(--color-brass-border);
   background: var(--color-brass-soft);
 }
 .search__field {

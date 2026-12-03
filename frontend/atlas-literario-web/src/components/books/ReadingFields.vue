@@ -140,7 +140,7 @@ function update<K extends keyof ReadingDraft>(key: K, value: ReadingDraft[K]) {
 }
 .reading__option.is-active {
   color: var(--color-brass-strong);
-  border-color: rgb(227 191 124 / 0.5);
+  border-color: var(--color-brass-border);
   background: var(--color-brass-soft);
 }
 .reading__dates {

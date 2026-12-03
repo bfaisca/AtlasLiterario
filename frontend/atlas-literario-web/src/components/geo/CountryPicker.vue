@@ -142,7 +142,7 @@ function onKeydown(event: KeyboardEvent) {
   padding: 0.2rem 0.3rem 0.2rem 0.7rem;
   border-radius: var(--radius-pill);
   background: var(--color-sky-soft);
-  border: 1px solid rgb(156 202 245 / 0.3);
+  border: 1px solid var(--color-sky-line);
   color: var(--color-sky);
   font-size: var(--text-sm);
 }
@@ -155,7 +155,7 @@ function onKeydown(event: KeyboardEvent) {
   color: inherit;
 }
 .picker__chip button:hover {
-  background: rgb(156 202 245 / 0.2);
+  background: var(--color-sky-soft);
 }
 .picker__empty,
 .picker__hint {

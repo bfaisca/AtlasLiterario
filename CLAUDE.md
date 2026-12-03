@@ -279,7 +279,7 @@ O mapa é a principal funcionalidade visual do produto.
 
 ### Identidade visual
 
-- Tema escuro.
+- Tema escuro (padrão) e tema claro, alternáveis pelo usuário; a escolha fica salva no navegador (`atlas.theme`). No claro, o mapa inverte a escala: quanto mais livros, mais escuro.
 - Fundo azul-marinho ou preto.
 - Países não explorados em tonalidades escuras.
 - Países explorados em tonalidades progressivamente mais claras.

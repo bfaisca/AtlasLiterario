@@ -2,6 +2,9 @@
  * Atlas Literário — tokens de design.
  * Direção: atlas pessoal noturno — oceano azul-marinho quase preto, papel de carta
  * náutica nos textos, latão (bússola) como acento raro. Nada de painel administrativo.
+ *
+ * Dois temas: o escuro (padrão, `:root`) e o claro (`:root[data-theme='light']`, no fim do bloco
+ * de cores). Componentes usam só tokens; as cores do mapa (JS) vêm de `useColorScale.ts`.
  */
 :root {
   color-scheme: dark;
@@ -13,6 +16,15 @@
   --color-surface-2: #111e33;
   --color-surface-3: #172843;
   --color-overlay: rgb(3 7 14 / 0.72);
+  --color-glass: rgb(12 22 38 / 0.92); /* painéis translúcidos sobre o mapa e o conteúdo */
+  --color-glass-strong: rgb(10 18 32 / 0.97);
+  --color-map-panel: rgb(6 11 20 / 0.8); /* controles flutuantes sobre o mapa */
+  --color-bar: rgb(7 13 24 / 0.88); /* barras fixas (topo e rodapé mobile) */
+  --color-bar-strong: rgb(7 13 24 / 0.92);
+  --color-nav-gradient: linear-gradient(180deg, rgb(12 22 38 / 0.9), rgb(7 13 24 / 0.95));
+  --color-card-sheen: rgb(255 255 255 / 0.018);
+  --bg-glow-1: rgb(31 78 140 / 0.16);
+  --bg-glow-2: rgb(227 191 124 / 0.05);
 
   /* Linhas */
   --color-hairline: rgb(160 190 230 / 0.1);
@@ -31,6 +43,9 @@
   --color-brass-soft: rgb(227 191 124 / 0.14);
   --color-sky: #9ccaf5; /* links e foco */
   --color-sky-soft: rgb(156 202 245 / 0.14);
+  --color-sky-line: rgb(156 202 245 / 0.3);
+  --color-brass-line: rgb(227 191 124 / 0.25);
+  --color-brass-border: rgb(227 191 124 / 0.45);
 
   /* Estados */
   --color-success: #7fd1ae;
@@ -39,6 +54,9 @@
   --color-danger-soft: rgb(242 155 143 / 0.14);
   --color-warning: #f2c46d;
   --color-warning-soft: rgb(242 196 109 / 0.14);
+  --color-warning-line: rgb(242 196 109 / 0.35);
+  --color-danger-line: rgb(242 155 143 / 0.35);
+  --color-danger-hover: rgb(242 155 143 / 0.22);
 
   /* Status de leitura */
   --status-want: #b9a6f2;
@@ -55,6 +73,9 @@
   --map-stop-100: #bfe0ff;
   --map-border: rgb(160 190 230 / 0.18);
   --map-selected: #e6f1ff;
+  --auth-glow: #1f4e8c;
+  --auth-grid: #9ccaf5;
+  --auth-star: #e8eef8;
 
   /* Tipografia — fontes remotas são opcionais (ver fonts.css); pilhas com fallback do sistema */
   --font-display:
@@ -116,6 +137,78 @@
   --z-overlay: 40;
   --z-modal: 50;
   --z-toast: 60;
+}
+
+/* ---------- Tema claro: carta náutica em papel ---------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-ocean: #e9eff6;
+  --color-bg: #f6f3ec;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0ece3;
+  --color-surface-3: #e5dfd2;
+  --color-overlay: rgb(16 28 48 / 0.5);
+  --color-glass: rgb(255 255 255 / 0.94);
+  --color-glass-strong: rgb(255 255 255 / 0.98);
+  --color-map-panel: rgb(255 255 255 / 0.86);
+  --color-bar: rgb(246 243 236 / 0.9);
+  --color-bar-strong: rgb(246 243 236 / 0.95);
+  --color-nav-gradient: linear-gradient(180deg, #fbf9f4, #f1ece1);
+  --color-card-sheen: rgb(255 255 255 / 0);
+  --bg-glow-1: rgb(63 134 209 / 0.12);
+  --bg-glow-2: rgb(176 124 30 / 0.06);
+
+  --color-hairline: rgb(20 40 80 / 0.1);
+  --color-border: rgb(20 40 80 / 0.18);
+  --color-border-strong: rgb(20 40 80 / 0.34);
+
+  --color-text: #121c2e;
+  --color-text-muted: #435775;
+  --color-text-faint: #62748f;
+  --color-text-inverse: #f6f3ec;
+
+  --color-brass: #8a5f12;
+  --color-brass-strong: #6b4807;
+  --color-brass-soft: rgb(176 124 30 / 0.14);
+  --color-sky: #1d5da5;
+  --color-sky-soft: rgb(29 93 165 / 0.11);
+  --color-sky-line: rgb(29 93 165 / 0.34);
+  --color-brass-line: rgb(138 95 18 / 0.3);
+  --color-brass-border: rgb(138 95 18 / 0.5);
+
+  --color-success: #1b7553;
+  --color-success-soft: rgb(27 117 83 / 0.12);
+  --color-danger: #b03a2a;
+  --color-danger-soft: rgb(176 58 42 / 0.1);
+  --color-warning: #94650a;
+  --color-warning-soft: rgb(148 101 10 / 0.12);
+  --color-warning-line: rgb(148 101 10 / 0.4);
+  --color-danger-line: rgb(176 58 42 / 0.4);
+  --color-danger-hover: rgb(176 58 42 / 0.16);
+
+  --status-want: #6a4cc2;
+  --status-reading: #1d5da5;
+  --status-read: #1b7553;
+  --status-abandoned: #66738a;
+
+  /* Mapa: quanto mais livros, mais escuro (o oposto do tema escuro). Ver MAP_PALETTES em useColorScale.ts */
+  --map-ocean: #eef3f9;
+  --map-unexplored: #c9d4e3;
+  --map-stop-0: #b3d1f0;
+  --map-stop-35: #74a9e0;
+  --map-stop-65: #3578c4;
+  --map-stop-100: #0f3a74;
+  --map-border: rgb(30 55 90 / 0.3);
+  --map-selected: #0b2a55;
+  --auth-glow: #74a9e0;
+  --auth-grid: #1d5da5;
+  --auth-star: #1d5da5;
+
+  --shadow-sm: 0 1px 2px rgb(20 35 60 / 0.12);
+  --shadow-md: 0 8px 24px -8px rgb(20 35 60 / 0.22);
+  --shadow-lg: 0 24px 64px -16px rgb(20 35 60 / 0.3);
+  --glow-brass: 0 0 0 1px rgb(138 95 18 / 0.4), 0 6px 24px -6px rgb(138 95 18 / 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {

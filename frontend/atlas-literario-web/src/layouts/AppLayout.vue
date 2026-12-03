@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import type { IconName } from '@/components/ui/icons'
 import { USE_MOCKS } from '@/api'
 
@@ -82,6 +83,7 @@ async function logout() {
           <span class="user-chip__avatar">{{ initials }}</span>
           <span class="user-chip__name">{{ auth.user?.name }}</span>
         </RouterLink>
+        <ThemeToggle labeled />
         <button type="button" class="nav-link nav-link--button" @click="logout">
           <AppIcon name="logout" />
           <span>Sair</span>
@@ -99,6 +101,7 @@ async function logout() {
         <span class="brand__wordmark">Atlas Literário</span>
       </RouterLink>
       <div class="topbar__actions">
+        <ThemeToggle />
         <RouterLink :to="{ name: 'people' }" class="topbar__icon" aria-label="Pessoas">
           <AppIcon name="users" :size="20" />
         </RouterLink>
@@ -187,7 +190,7 @@ async function logout() {
   gap: var(--space-6);
   padding: var(--space-6) var(--space-4) var(--space-5);
   border-right: 1px solid var(--color-hairline);
-  background: linear-gradient(180deg, rgb(12 22 38 / 0.9), rgb(7 13 24 / 0.95));
+  background: var(--color-nav-gradient);
 }
 .sidebar .brand {
   padding-inline: var(--space-3);
@@ -326,7 +329,7 @@ async function logout() {
     justify-content: space-between;
     padding: var(--space-3) var(--space-4);
     padding-top: calc(var(--space-3) + env(safe-area-inset-top));
-    background: rgb(7 13 24 / 0.85);
+    background: var(--color-bar);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--color-hairline);
   }
@@ -338,7 +341,7 @@ async function logout() {
     grid-template-columns: repeat(5, 1fr);
     height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
-    background: rgb(7 13 24 / 0.92);
+    background: var(--color-bar-strong);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--color-hairline);
   }

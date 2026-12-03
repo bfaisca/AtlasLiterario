@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { USE_MOCKS } from '@/api'
+import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 </script>
 
 <template>
@@ -13,12 +14,12 @@ import { USE_MOCKS } from '@/api'
     >
       <defs>
         <radialGradient id="globe-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#1f4e8c" stop-opacity="0.35" />
-          <stop offset="100%" stop-color="#1f4e8c" stop-opacity="0" />
+          <stop offset="0%" style="stop-color: var(--auth-glow)" stop-opacity="0.35" />
+          <stop offset="100%" style="stop-color: var(--auth-glow)" stop-opacity="0" />
         </radialGradient>
       </defs>
       <circle cx="400" cy="400" r="380" fill="url(#globe-glow)" />
-      <g fill="none" stroke="#9ccaf5" stroke-opacity="0.09" stroke-width="1">
+      <g fill="none" style="stroke: var(--auth-grid)" stroke-opacity="0.09" stroke-width="1">
         <circle cx="400" cy="400" r="300" />
         <ellipse cx="400" cy="400" rx="300" ry="100" />
         <ellipse cx="400" cy="400" rx="300" ry="200" />
@@ -27,7 +28,7 @@ import { USE_MOCKS } from '@/api'
         <line x1="100" y1="400" x2="700" y2="400" />
         <line x1="400" y1="100" x2="400" y2="700" />
       </g>
-      <g fill="#e8eef8">
+      <g style="fill: var(--auth-star)">
         <circle cx="90" cy="120" r="1.2" opacity="0.5" />
         <circle cx="690" cy="80" r="1" opacity="0.4" />
         <circle cx="730" cy="300" r="1.4" opacity="0.35" />
@@ -36,9 +37,18 @@ import { USE_MOCKS } from '@/api'
         <circle cx="200" cy="740" r="0.9" opacity="0.4" />
         <circle cx="520" cy="40" r="0.8" opacity="0.5" />
       </g>
-      <circle cx="540" cy="250" r="5" fill="#e3bf7c" opacity="0.9" />
-      <circle cx="540" cy="250" r="14" fill="none" stroke="#e3bf7c" stroke-opacity="0.35" />
+      <circle cx="540" cy="250" r="5" style="fill: var(--color-brass)" opacity="0.9" />
+      <circle
+        cx="540"
+        cy="250"
+        r="14"
+        fill="none"
+        style="stroke: var(--color-brass)"
+        stroke-opacity="0.35"
+      />
     </svg>
+
+    <ThemeToggle class="auth__theme" />
 
     <main class="auth__main">
       <RouterLink :to="{ name: 'login' }" class="auth__brand">
@@ -63,6 +73,13 @@ import { USE_MOCKS } from '@/api'
 </template>
 
 <style scoped>
+.auth__theme {
+  position: absolute;
+  top: max(var(--space-3), env(safe-area-inset-top));
+  right: var(--space-3);
+  z-index: 2;
+}
+
 .auth {
   position: relative;
   min-height: 100dvh;
@@ -120,7 +137,7 @@ import { USE_MOCKS } from '@/api'
   width: 100%;
   padding: var(--space-6);
   border-radius: var(--radius-xl);
-  background: rgb(12 22 38 / 0.82);
+  background: var(--color-glass);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(10px);

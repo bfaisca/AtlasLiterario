@@ -114,11 +114,11 @@ const classes = computed(() => [
 
 .btn--danger {
   background: var(--color-danger-soft);
-  border-color: rgb(242 155 143 / 0.35);
+  border-color: var(--color-danger-line);
   color: var(--color-danger);
 }
 .btn--danger:hover:not(:disabled) {
-  background: rgb(242 155 143 / 0.22);
+  background: var(--color-danger-hover);
 }
 
 .btn__label {

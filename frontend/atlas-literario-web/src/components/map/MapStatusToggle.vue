@@ -49,6 +49,6 @@ const model = defineModel<MapStatusFilter>({ required: true })
 .status-toggle__option.is-active {
   background: var(--color-surface-3);
   color: var(--color-brass-strong);
-  box-shadow: inset 0 0 0 1px rgb(227 191 124 / 0.25);
+  box-shadow: inset 0 0 0 1px var(--color-brass-line);
 }
 </style>

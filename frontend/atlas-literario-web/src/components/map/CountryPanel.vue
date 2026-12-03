@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
 .panel {
   display: flex;
   flex-direction: column;
-  background: rgb(10 18 32 / 0.97);
+  background: var(--color-glass-strong);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(10px);

@@ -7,9 +7,8 @@ body {
   font-size: var(--text-base);
   color: var(--color-text);
   background:
-    radial-gradient(1200px 600px at 85% -10%, rgb(31 78 140 / 0.16), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgb(227 191 124 / 0.05), transparent 60%),
-    var(--color-bg);
+    radial-gradient(1200px 600px at 85% -10%, var(--bg-glow-1), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, var(--bg-glow-2), transparent 60%), var(--color-bg);
   background-attachment: fixed;
 }
 

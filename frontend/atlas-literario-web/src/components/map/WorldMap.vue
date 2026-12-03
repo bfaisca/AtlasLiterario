@@ -19,7 +19,7 @@ import {
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { colorForCount, mixColors, UNEXPLORED_COLOR } from '@/composables/useColorScale'
+import { colorForCount, mapPalette, mixColors } from '@/composables/useColorScale'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import {
   loadCountryPoints,
@@ -57,9 +57,6 @@ const SOURCE_ID = 'countries'
 const POINTS_SOURCE_ID = 'country-points'
 const FILL_LAYER = 'countries-fill'
 const POINTS_HIT_LAYER = 'country-points-hit'
-const OCEAN = '#060b14'
-const BORDER = 'rgba(160,190,230,0.18)'
-const SELECTED_BORDER = '#e6f1ff'
 /** Mundo habitado (sem a Antártida). O `fitBounds` ajusta o zoom a qualquer proporção. */
 const WORLD_BOUNDS: [[number, number], [number, number]] = [
   [-168, -56],
@@ -114,11 +111,17 @@ const isCoarsePointer = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
 
-const STYLE: StyleSpecification = {
+const buildStyle = (): StyleSpecification => ({
   version: 8,
   sources: {},
-  layers: [{ id: 'ocean', type: 'background', paint: { 'background-color': OCEAN } }],
-}
+  layers: [
+    { id: 'ocean', type: 'background', paint: { 'background-color': mapPalette.value.ocean } },
+  ],
+})
+
+/** Cor de preenchimento vinda do feature-state (país sem estado = não explorado) na paleta ativa. */
+const fillColorExpression = () =>
+  ['to-color', ['coalesce', ['feature-state', 'fill'], mapPalette.value.unexplored]] as never
 
 /**
  * Enquadra o mundo habitado no contêiner atual. O zoom mínimo acompanha o enquadramento:
@@ -160,7 +163,7 @@ function setState(iso: string, state: Record<string, unknown>) {
 
 function paint(iso: string, color: string, count: number) {
   setState(iso, { fill: color, count })
-  if (color === UNEXPLORED_COLOR && count === 0) painted.delete(iso)
+  if (color === mapPalette.value.unexplored && count === 0) painted.delete(iso)
   else painted.set(iso, color)
 }
 
@@ -190,8 +193,8 @@ function applyData() {
   const step = (t: number) => {
     for (const iso of isos) {
       const to = target.get(iso)
-      const toColor = to?.color ?? UNEXPLORED_COLOR
-      const fromColor = from.get(iso) ?? UNEXPLORED_COLOR
+      const toColor = to?.color ?? mapPalette.value.unexplored
+      const fromColor = from.get(iso) ?? mapPalette.value.unexplored
       paint(iso, t >= 1 ? toColor : mixColors(fromColor, toColor, t), to?.count ?? 0)
     }
   }
@@ -274,7 +277,6 @@ function focusCountry(iso: string, animated = true) {
 const stateFlag = (key: string) => ['boolean', ['feature-state', key], false]
 const EXPLORED = ['>', ['coalesce', ['feature-state', 'count'], 0], 0]
 const EMPHASIZED = ['any', stateFlag('hover'), stateFlag('selected')]
-const POINT_STROKE = 'rgba(160,190,230,0.4)'
 
 /** Raio em px: interpola com o zoom; países explorados e em destaque ficam maiores. */
 function pointRadius(unexplored: [number, number], explored: [number, number]) {
@@ -285,6 +287,16 @@ function pointRadius(unexplored: [number, number], explored: [number, number]) {
   ]
   return ['interpolate', ['linear'], ['zoom'], 0, at(0), MAX_ZOOM, at(1)]
 }
+
+const pointStrokeExpression = () =>
+  [
+    'case',
+    EMPHASIZED,
+    mapPalette.value.selected,
+    EXPLORED,
+    mapPalette.value.pointExploredStroke,
+    mapPalette.value.pointStroke,
+  ] as never
 
 /**
  * Marcadores acima dos polígonos. Explorados: círculo na cor da escala, contorno claro e raio
@@ -308,17 +320,10 @@ function addPointLayers(instance: MapLibreMap, points: unknown) {
     type: 'circle',
     source: POINTS_SOURCE_ID,
     paint: {
-      'circle-color': ['to-color', ['coalesce', ['feature-state', 'fill'], UNEXPLORED_COLOR]],
+      'circle-color': fillColorExpression(),
       'circle-radius': pointRadius([1.8, 3.2], [4.5, 7]) as never,
       'circle-opacity': ['case', EXPLORED, 1, 0.85] as never,
-      'circle-stroke-color': [
-        'case',
-        EMPHASIZED,
-        SELECTED_BORDER,
-        EXPLORED,
-        '#cfe6ff',
-        POINT_STROKE,
-      ] as never,
+      'circle-stroke-color': pointStrokeExpression(),
       'circle-stroke-width': ['case', EXPLORED, 1.25, 0.75] as never,
     },
   })
@@ -347,7 +352,7 @@ async function initMap() {
   try {
     instance = new MapLibreMap({
       container: container.value,
-      style: STYLE,
+      style: buildStyle(),
       center: [12, 22],
       zoom: 0.9,
       minZoom: -3, // ajustado a cada enquadramento (ver `fit`)
@@ -405,7 +410,7 @@ async function initMap() {
       type: 'fill',
       source: SOURCE_ID,
       paint: {
-        'fill-color': ['to-color', ['coalesce', ['feature-state', 'fill'], UNEXPLORED_COLOR]],
+        'fill-color': fillColorExpression(),
         'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.94],
       },
     })
@@ -413,14 +418,14 @@ async function initMap() {
       id: 'countries-border',
       type: 'line',
       source: SOURCE_ID,
-      paint: { 'line-color': BORDER, 'line-width': 0.5 },
+      paint: { 'line-color': mapPalette.value.border, 'line-width': 0.5 },
     })
     instance.addLayer({
       id: 'countries-highlight',
       type: 'line',
       source: SOURCE_ID,
       paint: {
-        'line-color': SELECTED_BORDER,
+        'line-color': mapPalette.value.selected,
         'line-width': 1.5,
         'line-opacity': [
           'case',
@@ -476,6 +481,25 @@ async function initMap() {
 }
 
 watch(() => [props.data, props.maxBookCount] as const, applyData)
+
+/** Troca de tema: repinta fundo, bordas, marcadores e países sem a transição entre mapas. */
+function applyPalette() {
+  const instance = map.value
+  if (!instance?.getSource(SOURCE_ID)) return
+  const palette = mapPalette.value
+  instance.setPaintProperty('ocean', 'background-color', palette.ocean)
+  instance.setPaintProperty(FILL_LAYER, 'fill-color', fillColorExpression())
+  instance.setPaintProperty('countries-border', 'line-color', palette.border)
+  instance.setPaintProperty('countries-highlight', 'line-color', palette.selected)
+  if (instance.getLayer('country-points')) {
+    instance.setPaintProperty('country-points', 'circle-color', fillColorExpression())
+    instance.setPaintProperty('country-points', 'circle-stroke-color', pointStrokeExpression())
+  }
+  painted.clear()
+  applyData()
+}
+
+watch(mapPalette, applyPalette)
 
 watch(
   () => props.selectedIso,
@@ -582,7 +606,7 @@ defineExpose({
   flex-direction: column;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: rgb(6 11 20 / 0.82);
+  background: var(--color-map-panel);
   border: 1px solid var(--color-border);
   backdrop-filter: blur(6px);
 }
@@ -610,7 +634,7 @@ defineExpose({
   font-family: var(--font-body);
 }
 .world-map :deep(.maplibregl-ctrl-attrib) {
-  background: rgb(6 11 20 / 0.7);
+  background: var(--color-map-panel);
   color: var(--color-text-faint);
   font-size: 10px;
 }

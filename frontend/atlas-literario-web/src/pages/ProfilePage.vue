@@ -234,7 +234,7 @@ async function logout() {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-brass-soft);
-  border: 1px solid rgb(227 191 124 / 0.4);
+  border: 1px solid var(--color-brass-border);
   color: var(--color-brass-strong);
   font-size: var(--text-sm);
 }

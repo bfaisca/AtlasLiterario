@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { legendTicks, UNEXPLORED_COLOR } from '@/composables/useColorScale'
+import { legendTicks, mapPalette } from '@/composables/useColorScale'
 import { pluralize } from '@/utils/labels'
 
 /** Legenda com os pontos reais da escala (1 … máximo do mapa), em cores idênticas às do mapa. */
@@ -19,7 +19,7 @@ const summary = computed(() =>
 <template>
   <div class="legend" role="group" :aria-label="`Legenda do mapa. ${summary}.`">
     <span class="legend__item legend__item--unexplored">
-      <span class="legend__swatch" :style="{ background: UNEXPLORED_COLOR }" />
+      <span class="legend__swatch" :style="{ background: mapPalette.unexplored }" />
       <span class="legend__label">0</span>
     </span>
     <span v-for="tick in ticks" :key="tick.count" class="legend__item" data-testid="legend-tick">
@@ -37,7 +37,7 @@ const summary = computed(() =>
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-pill);
-  background: rgb(6 11 20 / 0.8);
+  background: var(--color-map-panel);
   border: 1px solid var(--color-hairline);
   backdrop-filter: blur(6px);
   font-size: var(--text-xs);
