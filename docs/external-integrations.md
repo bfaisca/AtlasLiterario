@@ -57,6 +57,15 @@ public interface IGeoResolver              // Wikidata
 - Ranks: ignorar `deprecated`; se houver `preferred`, usar apenas os preferred.
 - Encontrar a obra (QID): 1) P648 = id da obra Open Library; 2) P212 do ISBN → P629 (edition of) → obra; 3) rótulo exato + P50 = autor QID. Se nada for encontrado → origem desconhecida.
 
+## 3.1 BrasilAPI (ISBN de edições brasileiras)
+
+- `GET https://brasilapi.com.br/api/isbn/v1/{isbn}` (ISBN-10 ou 13, com ou sem hífens; sem chave). Agrega CBL, Mercado Editorial, Open Library e Google Books; sem o parâmetro `providers` responde o provedor mais rápido. `404` = ISBN desconhecido.
+- Campos usados: `title`, `subtitle`, `authors[]`, `publisher`, `synopsis`, `year`, `cover_url`, `subjects[]`. `page_count`, `dimensions`, `format`, `location` e `retail_price` são ignorados por enquanto (edições ficam para depois). A API não informa idioma: `EditionLanguage` fica nulo.
+- Só atende `type=isbn`; título/autor/geral não chamam a rede. `externalId` = ISBN-13 (persistido como `BookIdentifierProvider.BrasilApi`). Sem identidade de autor (nenhum id Open Library/Wikidata): o autor é resolvido depois pelos fluxos existentes (Open Library por nome → Wikidata), e se não houver nacionalidade o livro fica em "autor sem país" para correção manual.
+- Prioridade mais baixa (depois de Google Books e Open Library): só aparece quando as outras não encontram o ISBN (deduplicação por ISBN-13).
+- Opção `BrasilApi__Providers` (ex.: `cbl,mercado-editorial`) restringe os provedores; vazio por padrão. O formato do parâmetro `providers` não foi verificado contra o serviço real — ative só depois de testar.
+- Mesmo pipeline das demais: timeout de 4 s, 1 retry em 5xx/timeout, cache de 30 dias, pausa em 429 e falha parcial sem derrubar a busca. O fixture dos testes segue o corpo documentado, preenchido com dados de uma edição real; **não foi gravado do serviço**.
+
 ## 4. Consolidação e prioridade
 
 | Campo | Prioridade |

@@ -7,4 +7,5 @@ public enum BookIdentifierProvider : short
     OpenLibraryWork = 1,
     OpenLibraryEdition = 2,
     Wikidata = 3,
+    BrasilApi = 4,
 }

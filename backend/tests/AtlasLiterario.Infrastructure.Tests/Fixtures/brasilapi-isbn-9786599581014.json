@@ -1,0 +1,17 @@
+{
+  "isbn": "9786599581014",
+  "title": "A família do comendador",
+  "subtitle": null,
+  "authors": ["Juana Manso"],
+  "publisher": "Pinard",
+  "synopsis": "<p>Romance de Juana Manso traduzido pela primeira vez no Brasil.</p>",
+  "dimensions": { "width": 14.5, "height": 21.7, "unit": "CENTIMETERS" },
+  "year": 2021,
+  "format": "HARDCOVER",
+  "page_count": 191,
+  "subjects": ["Literatura estrangeira"],
+  "location": "SÃO PAULO, SP",
+  "retail_price": null,
+  "cover_url": "http://example.com/capa.jpg",
+  "provider": "cbl"
+}

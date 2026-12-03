@@ -40,6 +40,12 @@ public sealed class TestEnvironment : IDisposable
         return new GoogleBooksClient(new HttpClient(pipeline) { BaseAddress = new Uri(GoogleBooksClient.BaseAddress) }, options, Cache);
     }
 
+    public BrasilApiIsbnClient BrasilApi(string providers = "") =>
+        new(
+            new HttpClient(Http, disposeHandler: false) { BaseAddress = new Uri(BrasilApiIsbnClient.BaseAddress) },
+            Microsoft.Extensions.Options.Options.Create(new BrasilApiOptions { Providers = providers }),
+            Cache);
+
     public OpenLibraryClient OpenLibrary() =>
         new(new HttpClient(Http, disposeHandler: false) { BaseAddress = new Uri(OpenLibraryClient.BaseAddress) }, Cache);
 

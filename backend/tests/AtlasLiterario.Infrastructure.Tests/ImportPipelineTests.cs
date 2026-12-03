@@ -65,6 +65,40 @@ public sealed class ImportPipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task Brazilian_isbn_unknown_to_google_and_open_library_is_found_and_imported_via_brasilapi()
+    {
+        const string isbn = "9786599581014";
+        _env.Http
+            .On("/books/v1/volumes?q=isbn:" + isbn, "googlebooks-search-empty.json")
+            .OnStatus("/isbn/" + isbn + ".json", HttpStatusCode.NotFound)
+            .On("/api/isbn/v1/" + isbn, "brasilapi-isbn-9786599581014.json");
+        var providers = new IBookSearchProvider[] { _env.GoogleBooks(), _env.OpenLibrary(), _env.BrasilApi() };
+
+        var searcher = new BookSearchService(_env.Db, _user, providers, NullLogger<BookSearchService>.Instance);
+        var results = await searcher.SearchAsync(isbn, "isbn", null, default);
+
+        var found = results.ShouldHaveSingleItem();
+        found.Title.ShouldBe("A família do comendador");
+        found.Source.Provider.ShouldBe(ExternalProvider.BrasilApi);
+        found.Isbn13.ShouldBe(isbn);
+
+        var openLibrary = _env.OpenLibrary();
+        var importer = new BookImportService(
+            _env.Db, providers, openLibrary, _env.Wikidata(), _env.Clock, NullLogger<BookImportService>.Instance);
+        var id = await importer.ImportWithoutEnrichmentAsync(found.Source, default);
+
+        var book = await LoadAsync(id);
+        book.Isbn13.ShouldBe(isbn);
+        book.Publisher.ShouldBe("Pinard");
+        book.ExternalIdentifiers.Select(i => (i.Provider, i.ExternalId)).ShouldContain((BookIdentifierProvider.BrasilApi, isbn));
+        book.Authors.Single().Author!.Name.ShouldBe("Juana Manso");
+
+        // the second search shows the local book (no duplicate)
+        var again = await searcher.SearchAsync(isbn, "isbn", null, default);
+        again.ShouldHaveSingleItem().Source.Provider.ShouldBe(ExternalProvider.Local);
+    }
+
+    [Fact]
     public async Task Importing_twice_does_not_duplicate_book_or_author()
     {
         _env.WithRecordedSources();

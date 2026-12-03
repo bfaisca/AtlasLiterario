@@ -7,4 +7,6 @@ public enum ExternalProvider : short
     OpenLibrary = 1,
     Wikidata = 2,
     Local = 3,
+    /// <summary>BrasilAPI ISBN lookup (CBL / Mercado Editorial / ...). Searched by ISBN only; the external id is the ISBN-13.</summary>
+    BrasilApi = 4,
 }

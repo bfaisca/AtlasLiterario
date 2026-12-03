@@ -31,6 +31,17 @@ public sealed class GoogleBooksOptions
     public string Country { get; set; } = "BR";
 }
 
+public sealed class BrasilApiOptions
+{
+    public const string SectionName = "BrasilApi";
+
+    /// <summary>
+    /// Optional providers asked of BrasilAPI (comma-separated, e.g. <c>cbl,mercado-editorial</c>), sent as the
+    /// <c>providers</c> query parameter. Empty (default) lets BrasilAPI try every provider and answer with the fastest.
+    /// </summary>
+    public string Providers { get; set; } = string.Empty;
+}
+
 /// <summary>Adapts <see cref="ExternalSourcesOptions.EnrichmentBudgetSeconds"/> to the Application setting.</summary>
 public sealed class EnrichmentSettings(Microsoft.Extensions.Options.IOptionsMonitor<ExternalSourcesOptions> options)
     : AtlasLiterario.Application.Common.IEnrichmentSettings

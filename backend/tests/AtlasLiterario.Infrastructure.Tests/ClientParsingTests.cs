@@ -7,6 +7,97 @@ using AtlasLiterario.Infrastructure.Tests.Support;
 
 namespace AtlasLiterario.Infrastructure.Tests;
 
+public sealed class BrasilApiIsbnClientTests : IDisposable
+{
+    // The fixture follows the documented BrasilAPI body (isbn, title, authors, publisher, synopsis, year, page_count, cover_url,
+    // subjects, provider) filled with the data of a real Brazilian edition; it was not recorded from the live service.
+    private const string Isbn13 = "9786599581014";
+
+    private readonly TestEnvironment _env = new();
+
+    public void Dispose() => _env.Dispose();
+
+    [Fact]
+    public async Task Isbn_search_maps_the_brazilian_edition_and_the_isbn13_is_the_external_id()
+    {
+        _env.Http.On("/api/isbn/v1/" + Isbn13, "brasilapi-isbn-9786599581014.json");
+
+        var results = await _env.BrasilApi().SearchAsync(new BookSearchQuery(Isbn13, BookSearchType.Isbn, 5), default);
+
+        var book = results.ShouldHaveSingleItem();
+        book.Provider.ShouldBe(ExternalProvider.BrasilApi);
+        book.ExternalId.ShouldBe(Isbn13);
+        book.Isbn13.ShouldBe(Isbn13);
+        book.Title.ShouldBe("A família do comendador");
+        book.Authors.Select(a => a.Name).ShouldBe(["Juana Manso"]);
+        book.Publisher.ShouldBe("Pinard");
+        book.PublicationYear.ShouldBe(2021);
+        book.CoverUrl.ShouldBe("https://example.com/capa.jpg");
+        book.Description!.ShouldNotContain("<");
+        book.Categories.ShouldBe(["Literatura estrangeira"]);
+        book.EditionLanguage.ShouldBeNull(); // BrasilAPI does not report it; never guessed
+        book.OpenLibraryWorkId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Only_isbn_searches_reach_the_network()
+    {
+        foreach (var type in new[] { BookSearchType.All, BookSearchType.Title, BookSearchType.Author })
+        {
+            (await _env.BrasilApi().SearchAsync(new BookSearchQuery("dom casmurro", type, 5), default)).ShouldBeEmpty();
+        }
+
+        _env.Http.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Unknown_isbn_404_is_an_empty_result_not_a_failure()
+    {
+        _env.Http.OnStatus("/api/isbn/v1/9788535914849", HttpStatusCode.NotFound);
+
+        var results = await _env.BrasilApi().SearchAsync(new BookSearchQuery("9788535914849", BookSearchType.Isbn, 5), default);
+
+        results.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Invalid_isbn_is_not_sent()
+    {
+        (await _env.BrasilApi().GetAsync("9786599581015", default)).ShouldBeNull();
+
+        _env.Http.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Server_error_becomes_external_unavailable_so_the_search_degrades()
+    {
+        _env.Http.OnStatus("/api/isbn/v1/" + Isbn13, HttpStatusCode.BadGateway);
+
+        await Should.ThrowAsync<ExternalServiceUnavailableException>(() =>
+            _env.BrasilApi().SearchAsync(new BookSearchQuery(Isbn13, BookSearchType.Isbn, 5), default));
+    }
+
+    [Fact]
+    public async Task Providers_option_is_sent_and_the_second_lookup_comes_from_the_cache()
+    {
+        _env.Http.On("/api/isbn/v1/" + Isbn13 + "?providers=cbl,mercado-editorial", "brasilapi-isbn-9786599581014.json");
+        var client = _env.BrasilApi("cbl,mercado-editorial");
+
+        (await client.GetAsync(Isbn13, default)).ShouldNotBeNull();
+        (await client.GetAsync(Isbn13, default)).ShouldNotBeNull();
+
+        _env.Http.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Response_without_title_is_ignored()
+    {
+        _env.Http.On("/api/isbn/v1/" + Isbn13, "brasilapi-isbn-without-title.json");
+
+        (await _env.BrasilApi().GetAsync(Isbn13, default)).ShouldBeNull();
+    }
+}
+
 public sealed class GoogleBooksClientTests : IDisposable
 {
     private readonly TestEnvironment _env = new();

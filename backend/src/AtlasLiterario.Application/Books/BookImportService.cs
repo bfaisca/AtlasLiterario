@@ -98,7 +98,7 @@ public sealed partial class BookImportService(
         if (identifierProvider is null || provider is null)
         {
             throw ValidationException.ForField(
-                "book.invalid_source", "source", "Fonte não suportada para importação (use GoogleBooks ou OpenLibrary).");
+                "book.invalid_source", "source", "Fonte não suportada para importação (use GoogleBooks, OpenLibrary ou BrasilApi).");
         }
 
         var existing = await FindBookIdByIdentifierAsync(identifierProvider.Value, externalId, ct);

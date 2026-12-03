@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddOptions<AppOptions>().BindConfiguration(AppOptions.SectionName);
         services.AddOptions<ExternalSourcesOptions>().BindConfiguration(ExternalSourcesOptions.SectionName);
         services.AddOptions<GoogleBooksOptions>().BindConfiguration(GoogleBooksOptions.SectionName);
+        services.AddOptions<BrasilApiOptions>().BindConfiguration(BrasilApiOptions.SectionName);
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, SystemClock>();
@@ -72,11 +73,14 @@ public static class DependencyInjection
             .AddStandardResilienceHandler(o => ConfigureResilience(o, TimeSpan.FromSeconds(4), retryOn429: false));
         services.AddHttpClient<OpenLibraryClient>(ConfigureClient(OpenLibraryClient.BaseAddress))
             .AddStandardResilienceHandler(o => ConfigureResilience(o, TimeSpan.FromSeconds(4), retryOn429: true));
+        services.AddHttpClient<BrasilApiIsbnClient>(ConfigureClient(BrasilApiIsbnClient.BaseAddress))
+            .AddStandardResilienceHandler(o => ConfigureResilience(o, TimeSpan.FromSeconds(4), retryOn429: false));
         services.AddHttpClient<WikidataClient>(ConfigureClient(WikidataClient.BaseAddress))
             .AddStandardResilienceHandler(o => ConfigureResilience(o, TimeSpan.FromSeconds(5), retryOn429: true));
 
         services.AddTransient<IBookSearchProvider>(sp => sp.GetRequiredService<GoogleBooksClient>());
         services.AddTransient<IBookSearchProvider>(sp => sp.GetRequiredService<OpenLibraryClient>());
+        services.AddTransient<IBookSearchProvider>(sp => sp.GetRequiredService<BrasilApiIsbnClient>());
         services.AddTransient<IAuthorIdentityResolver>(sp => sp.GetRequiredService<OpenLibraryClient>());
         services.AddTransient<IGeoResolver>(sp => sp.GetRequiredService<WikidataClient>());
     }

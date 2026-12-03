@@ -64,6 +64,7 @@ internal static class BookDetailsMapping
         BookIdentifierProvider.GoogleBooks => ExternalProvider.GoogleBooks,
         BookIdentifierProvider.OpenLibraryWork or BookIdentifierProvider.OpenLibraryEdition => ExternalProvider.OpenLibrary,
         BookIdentifierProvider.Wikidata => ExternalProvider.Wikidata,
+        BookIdentifierProvider.BrasilApi => ExternalProvider.BrasilApi,
         _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, null),
     };
 
@@ -74,6 +75,7 @@ internal static class BookDetailsMapping
         ExternalProvider.OpenLibrary when source.ExternalId.EndsWith('W') => BookIdentifierProvider.OpenLibraryWork,
         ExternalProvider.OpenLibrary when source.ExternalId.EndsWith('M') => BookIdentifierProvider.OpenLibraryEdition,
         ExternalProvider.Wikidata => BookIdentifierProvider.Wikidata,
+        ExternalProvider.BrasilApi => BookIdentifierProvider.BrasilApi,
         _ => null,
     };
 }

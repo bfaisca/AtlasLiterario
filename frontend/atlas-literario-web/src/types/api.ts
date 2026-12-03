@@ -38,7 +38,7 @@ export type Continent =
   'Africa' | 'Asia' | 'Europe' | 'NorthAmerica' | 'SouthAmerica' | 'Oceania' | 'Antarctica'
 export type GeoSource = 'Manual' | 'Wikidata' | 'OpenLibrary' | 'GoogleBooks'
 export type AuthorCountryRelationship = 'Citizenship' | 'BirthPlace' | 'Residence'
-export type ExternalProvider = 'GoogleBooks' | 'OpenLibrary' | 'Wikidata' | 'Local'
+export type ExternalProvider = 'GoogleBooks' | 'OpenLibrary' | 'Wikidata' | 'Local' | 'BrasilApi'
 export type GeoEnrichmentStatus = 'Pending' | 'Completed' | 'Partial' | 'Failed'
 /** v1.12: `Public` = perfil descobrível por apelido e mapas completos visíveis a usuários autenticados. */
 export type MapVisibility = 'Private' | 'LinkOnly' | 'Public'

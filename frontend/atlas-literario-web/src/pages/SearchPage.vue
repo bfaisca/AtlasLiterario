@@ -107,7 +107,9 @@ function sourceLabel(result: BookSearchResultDto): string {
       ? 'Google Books'
       : result.source.provider === 'OpenLibrary'
         ? 'Open Library'
-        : result.source.provider
+        : result.source.provider === 'BrasilApi'
+          ? 'BrasilAPI'
+          : result.source.provider
 }
 </script>
 
