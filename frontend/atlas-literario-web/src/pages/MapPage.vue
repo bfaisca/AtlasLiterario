@@ -58,7 +58,7 @@ const libraryLink = computed(() => ({
   name: 'library',
   query: {
     ...(status.value === 'All' ? {} : { status: status.value }),
-    geoMissing: mapType.value === 'Authors' ? 'author' : 'origin',
+    geoMissing: 'author',
   },
 }))
 

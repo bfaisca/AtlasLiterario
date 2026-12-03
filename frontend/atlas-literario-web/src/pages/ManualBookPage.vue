@@ -76,7 +76,7 @@ async function submit() {
   try {
     if (!createdBookId.value) {
       phase.value = 'book'
-      const created = await api.books.create(toCreateBookRequest(book.value, true))
+      const created = await api.books.create(toCreateBookRequest(book.value))
       createdBookId.value = created.id
     }
     phase.value = 'library'
@@ -143,7 +143,6 @@ async function submit() {
           <BookFieldsForm
             v-model="book"
             :errors="bookErrors"
-            show-origins
             cover-url-label="Ou informe o endereço da imagem"
           >
             <template #cover>

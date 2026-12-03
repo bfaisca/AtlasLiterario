@@ -17,7 +17,6 @@ public sealed class MapAggregatorTests
         private readonly List<LibraryBookRow> _library = [];
         private readonly List<BookAuthorRow> _bookAuthors = [];
         private readonly List<AuthorCitizenshipRow> _citizenships = [];
-        private readonly List<BookOriginRow> _origins = [];
 
         public Guid Author(params MapCountry[] citizenships)
         {
@@ -26,19 +25,18 @@ public sealed class MapAggregatorTests
             return id;
         }
 
-        public Guid Book(ReadingStatus status, Guid[] authors, params MapCountry[] origins)
+        public Guid Book(ReadingStatus status, Guid[] authors)
         {
             var id = Guid.NewGuid();
             _library.Add(new LibraryBookRow(id, status));
             _bookAuthors.AddRange(authors.Select(a => new BookAuthorRow(id, a)));
-            _origins.AddRange(origins.Select(c => new BookOriginRow(id, c)));
             return id;
         }
 
-        public MapAggregationInput Build() => new(_library, _bookAuthors, _citizenships, _origins);
+        public MapAggregationInput Build() => new(_library, _bookAuthors, _citizenships);
 
         public MapAggregationInput BuildWithNames(Dictionary<Guid, string> names) =>
-            new(_library, _bookAuthors, _citizenships, _origins,
+            new(_library, _bookAuthors, _citizenships,
                 names.Select(n => new AuthorNameRow(n.Key, n.Value, n.Value.ToLowerInvariant())).ToList());
     }
 
@@ -50,7 +48,7 @@ public sealed class MapAggregatorTests
         var input = new InputBuilder();
         var a1 = input.Author(Brazil);
         var a2 = input.Author(Brazil);
-        input.Book(ReadingStatus.Read, [a1, a2], Brazil);
+        input.Book(ReadingStatus.Read, [a1, a2]);
 
         var map = MapAggregator.BuildAuthorsMap(input.Build());
 
@@ -95,6 +93,7 @@ public sealed class MapAggregatorTests
         authors.MaxBookCount.ShouldBe(0);
         authors.TotalReadBooks.ShouldBe(2);
         origins.UnknownBookCount.ShouldBe(2);
+        origins.Countries.ShouldBeEmpty();
     }
 
     [Fact]
@@ -119,7 +118,7 @@ public sealed class MapAggregatorTests
     {
         var input = new InputBuilder();
         var author = input.Author(Japan);
-        input.Book(status, [author], Japan);
+        input.Book(status, [author]);
 
         var data = input.Build();
 
@@ -136,9 +135,9 @@ public sealed class MapAggregatorTests
     {
         var input = new InputBuilder();
         var author = input.Author(Japan);
-        input.Book(ReadingStatus.Read, [author], Japan);
-        input.Book(ReadingStatus.Read, [author], Japan);
-        input.Book(ReadingStatus.Read, [author], Japan);
+        input.Book(ReadingStatus.Read, [author]);
+        input.Book(ReadingStatus.Read, [author]);
+        input.Book(ReadingStatus.Read, [author]);
 
         var map = MapAggregator.BuildAuthorsMap(input.Build());
 
@@ -149,20 +148,42 @@ public sealed class MapAggregatorTests
     }
 
     [Fact]
-    public void Origins_map_counts_book_once_per_origin_and_authors_of_those_books()
+    public void Origins_view_shares_the_author_geography()
     {
         var input = new InputBuilder();
         var a1 = input.Author(Brazil);
         var a2 = input.Author(Japan);
-        input.Book(ReadingStatus.Read, [a1, a2], Brazil, Japan);
+        input.Book(ReadingStatus.Read, [a1, a2]);
 
-        var map = MapAggregator.BuildOriginsMap(input.Build());
+        var data = input.Build();
+        var map = MapAggregator.BuildOriginsMap(data);
 
         map.MapType.ShouldBe(MapType.Origins);
         Country(map, "BRA").BookCount.ShouldBe(1);
-        Country(map, "BRA").AuthorCount.ShouldBe(2); // informative: distinct authors of the books of that country
+        Country(map, "BRA").AuthorCount.ShouldBe(1);
         Country(map, "JPN").BookCount.ShouldBe(1);
         map.TotalReadBooks.ShouldBe(1);
+        map.Countries.ShouldBe(MapAggregator.BuildAuthorsMap(data).Countries);
+    }
+
+    [Fact]
+    public void One_author_with_seven_books_is_one_author_and_seven_books_in_his_country()
+    {
+        var input = new InputBuilder();
+        var machado = input.Author(Brazil);
+        for (var i = 0; i < 7; i++)
+        {
+            input.Book(ReadingStatus.Read, [machado]);
+        }
+
+        foreach (var map in new[] { MapAggregator.BuildAuthorsMap(input.Build()), MapAggregator.BuildOriginsMap(input.Build()) })
+        {
+            Country(map, "BRA").BookCount.ShouldBe(7);
+            Country(map, "BRA").AuthorCount.ShouldBe(1);
+            map.MaxBookCount.ShouldBe(7);
+            map.MaxAuthorCount.ShouldBe(1);
+            map.ExploredCountries.ShouldBe(1);
+        }
     }
 
     [Fact]
@@ -173,8 +194,7 @@ public sealed class MapAggregatorTests
         var input = new MapAggregationInput(
             [new LibraryBookRow(bookId, ReadingStatus.Read), new LibraryBookRow(bookId, ReadingStatus.Read)],
             [new BookAuthorRow(bookId, authorId), new BookAuthorRow(bookId, authorId)],
-            [new AuthorCitizenshipRow(authorId, Japan), new AuthorCitizenshipRow(authorId, Japan)],
-            [new BookOriginRow(bookId, Japan), new BookOriginRow(bookId, Japan)]);
+            [new AuthorCitizenshipRow(authorId, Japan), new AuthorCitizenshipRow(authorId, Japan)]);
 
         var authors = MapAggregator.BuildAuthorsMap(input);
         var origins = MapAggregator.BuildOriginsMap(input);
@@ -189,15 +209,15 @@ public sealed class MapAggregatorTests
     public void Kafka_Garcia_Marquez_and_Murakami_example()
     {
         // Kafka: Wikidata P27 = Austria-Hungary + Czechoslovakia → mapped to AUT and CZE.
-        // "A Metamorfose": origin unknown in this scenario (must not be guessed from the author).
+        // The work has no country of its own: every book takes its authors' citizenship.
         var input = new InputBuilder();
         var kafka = input.Author(Austria, Czechia);
         var garciaMarquez = input.Author(Colombia);
         var murakami = input.Author(Japan);
         input.Book(ReadingStatus.Read, [kafka]);
-        input.Book(ReadingStatus.Read, [garciaMarquez], Colombia);
-        input.Book(ReadingStatus.Read, [murakami], Japan);
-        input.Book(ReadingStatus.Reading, [murakami], Japan); // in progress: ignored
+        input.Book(ReadingStatus.Read, [garciaMarquez]);
+        input.Book(ReadingStatus.Read, [murakami]);
+        input.Book(ReadingStatus.Reading, [murakami]); // in progress: ignored
 
         var data = input.Build();
         var authors = MapAggregator.BuildAuthorsMap(data);
@@ -211,8 +231,8 @@ public sealed class MapAggregatorTests
         authors.MaxBookCount.ShouldBe(1);
 
         origins.TotalReadBooks.ShouldBe(3);
-        origins.ExploredCountries.ShouldBe(2);
-        origins.UnknownBookCount.ShouldBe(1);
+        origins.ExploredCountries.ShouldBe(4);
+        origins.UnknownBookCount.ShouldBe(0);
         Country(origins, "COL").Name.ShouldBe("Colômbia");
         Country(origins, "JPN").Continent.ShouldBe(Continent.Asia);
 
@@ -285,7 +305,7 @@ public sealed class MapAggregatorTests
         MapAggregator.GetAuthorsForCountry(MapType.Authors, built, Japan, readPanel).ShouldHaveSingleItem().Name.ShouldBe("Abe");
         MapAggregator.GetAuthorsForCountry(MapType.Authors, built, Brazil, wantPanel, MapStatusFilter.WantToRead)
             .ShouldHaveSingleItem().Name.ShouldBe("Ulisses");
-        MapAggregator.GetAuthorsForCountry(MapType.Origins, built, Brazil, readPanel).ShouldBeEmpty();
+        MapAggregator.GetAuthorsForCountry(MapType.Origins, built, Brazil, readPanel).Select(a => a.Name).ShouldBe(["Abe", "Zed"]);
     }
 
     [Fact]

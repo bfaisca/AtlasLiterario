@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { BookDetailsDto } from '@/types/api'
-import { lacksAuthorCountry, lacksOriginCountry, matchesGeoMissing } from '../libraryGeo'
+import {
+  GEO_MISSING_OPTIONS,
+  GEO_MISSING_VALUES,
+  lacksAuthorCountry,
+  matchesGeoMissing,
+} from '../libraryGeo'
 
 const geo = { countryIso: 'BRA', countryName: 'Brasil', source: 'Wikidata', confidence: 1 } as const
-function item(origin: boolean, authors: Array<boolean>) {
+function item(authors: Array<boolean>) {
   return {
     book: {
-      originCountries: origin ? [{ ...geo, isVerified: false }] : [],
+      originCountries: [],
       authors: authors.map((hasNationality, i) => ({
         id: String(i),
         name: `A${i}`,
@@ -17,24 +22,17 @@ function item(origin: boolean, authors: Array<boolean>) {
 }
 
 describe('lacunas geográficas da biblioteca', () => {
-  it('detecta obra e autor sem país', () => {
-    expect(lacksOriginCountry(item(false, [true]))).toBe(true)
-    expect(lacksOriginCountry(item(true, [true]))).toBe(false)
-    expect(lacksAuthorCountry(item(true, [false]))).toBe(true)
-    expect(lacksAuthorCountry(item(true, [false, true]))).toBe(false) // basta um autor com país
-    expect(lacksAuthorCountry(item(true, []))).toBe(true) // sem autores cadastrados
+  it('detecta autor sem país (desconhecido, não inexistente)', () => {
+    expect(lacksAuthorCountry(item([false]))).toBe(true)
+    expect(lacksAuthorCountry(item([false, true]))).toBe(false) // basta um autor com país
+    expect(lacksAuthorCountry(item([]))).toBe(true) // sem autores cadastrados
   })
 
-  it('combina como o contrato (any / origin / author / both)', () => {
-    const complete = item(true, [true])
-    const onlyOrigin = item(false, [true])
-    const onlyAuthor = item(true, [false])
-    const both = item(false, [false])
-    const check = (filter: 'any' | 'origin' | 'author' | 'both') =>
-      [complete, onlyOrigin, onlyAuthor, both].map((i) => matchesGeoMissing(i, filter))
-    expect(check('any')).toEqual([false, true, true, true])
-    expect(check('origin')).toEqual([false, true, false, true])
-    expect(check('author')).toEqual([false, false, true, true])
-    expect(check('both')).toEqual([false, false, false, true])
+  it('o filtro olha só o país do autor; a origem da obra não é mais oferecida', () => {
+    const complete = item([true])
+    const missing = item([false])
+    expect([complete, missing].map((i) => matchesGeoMissing(i, 'author'))).toEqual([false, true])
+    expect(GEO_MISSING_VALUES).toEqual(['author'])
+    expect(GEO_MISSING_OPTIONS.map((o) => o.value)).toEqual(['', 'author'])
   })
 })

@@ -383,7 +383,7 @@ public sealed class ProfileServiceTests : IAsyncLifetime
         viaProfile.ShouldBe(viaOwner, ignoreOrder: false, comparer: new MapDataComparer());
         viaProfile[0].Countries.Select(c => c.Iso).ShouldBe(["BRA"]);
         viaProfile[0].Status.ShouldBe("Read");
-        viaProfile[1].Countries.Select(c => c.Iso).OrderBy(i => i).ShouldBe(["BRA", "PRT"]);
+        viaProfile[1].Countries.Select(c => c.Iso).ShouldBe(["BRA"]); // the stored PRT work origin no longer counts
     }
 
     [Fact]
@@ -426,7 +426,7 @@ public sealed class ProfileServiceTests : IAsyncLifetime
         authors.Authors.Count.ShouldBe(2);
         authors.Authors.SelectMany(a => a.Books).Select(b => b.Title).Order().ShouldBe(["Lido", "Lido sem resenha"]);
         authors.Authors.SelectMany(a => a.Books).Single(b => b.Title == "Lido").Review.ShouldBe("Excelente!");
-        origins.Authors.ShouldBeEmpty();
+        origins.Authors.Select(x => x.AuthorId).ShouldBe(authors.Authors.Select(x => x.AuthorId)); // same geography on both views
         origins.Books.Select(b => b.Title).ShouldBe(["Lido", "Lido sem resenha"]);
 
         // Nothing from non-Read items leaks anywhere in the payload.

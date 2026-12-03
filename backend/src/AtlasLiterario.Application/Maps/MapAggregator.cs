@@ -6,6 +6,8 @@ namespace AtlasLiterario.Application.Maps;
 /// Pure aggregation of the literary maps (docs/business-rules.md §3). No I/O.
 /// <list type="bullet">
 /// <item>R = distinct books of the user in the chosen status filter (default Read; <see cref="MapStatusFilter.All"/> = every status).</item>
+/// <item>The country of a book is the citizenship of its authors; the work's own origin country is no longer used.
+/// Both <see cref="MapType"/> values share one geography and differ only in the metric the client shows.</item>
 /// <item>A book counts once per country, regardless of how many of its authors share that country.</item>
 /// <item>An author with several citizenships makes the book count in each of those countries.</item>
 /// <item>Books without any known country go to <c>unknownBookCount</c> and never reduce other counts.</item>
@@ -21,7 +23,10 @@ public static class MapAggregator
     };
 
     /// <summary>Authors map: countries of citizenship of the authors of each read book.</summary>
-    public static MapDataDto BuildAuthorsMap(MapAggregationInput input, MapStatusFilter status = MapStatusFilter.Read)
+    public static MapDataDto BuildAuthorsMap(MapAggregationInput input, MapStatusFilter status = MapStatusFilter.Read) =>
+        BuildByAuthorCountry(MapType.Authors, input, status);
+
+    private static MapDataDto BuildByAuthorCountry(MapType mapType, MapAggregationInput input, MapStatusFilter status)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -57,41 +62,15 @@ public static class MapAggregator
             }
         }
 
-        return accumulator.ToMapData(MapType.Authors, status, readBooks.Count, unknown);
+        return accumulator.ToMapData(mapType, status, readBooks.Count, unknown);
     }
 
-    /// <summary>Origins map: literary countries of origin of each read book.</summary>
-    public static MapDataDto BuildOriginsMap(MapAggregationInput input, MapStatusFilter status = MapStatusFilter.Read)
-    {
-        ArgumentNullException.ThrowIfNull(input);
-
-        var readBooks = GetBookIds(input, status);
-        var authorsByBook = GetAuthorsByBook(input, readBooks);
-        var originsByBook = input.BookOrigins
-            .Where(r => readBooks.Contains(r.BookId))
-            .GroupBy(r => r.BookId)
-            .ToDictionary(g => g.Key, g => DistinctByIso(g.Select(r => r.Country)));
-
-        var accumulator = new Accumulator();
-        var unknown = 0;
-
-        foreach (var bookId in readBooks)
-        {
-            if (!originsByBook.TryGetValue(bookId, out var countries) || countries.Count == 0)
-            {
-                unknown++;
-                continue;
-            }
-
-            var authors = authorsByBook.GetValueOrDefault(bookId, []);
-            foreach (var country in countries)
-            {
-                accumulator.Add(country, bookId, authors);
-            }
-        }
-
-        return accumulator.ToMapData(MapType.Origins, status, readBooks.Count, unknown);
-    }
+    /// <summary>
+    /// "Obras" view of the map: same geography as <see cref="BuildAuthorsMap"/> (author citizenship), tagged
+    /// <see cref="MapType.Origins"/> so clients know to color by books. The work origin country is not read.
+    /// </summary>
+    public static MapDataDto BuildOriginsMap(MapAggregationInput input, MapStatusFilter status = MapStatusFilter.Read) =>
+        BuildByAuthorCountry(MapType.Origins, input, status);
 
     /// <summary>
     /// Ids of the read books that count for <paramref name="iso"/> on the given map (same rules as <see cref="Build"/>).
@@ -101,31 +80,19 @@ public static class MapAggregator
     {
         ArgumentNullException.ThrowIfNull(input);
         var readBooks = GetBookIds(input, status);
-        switch (mapType)
-        {
-            case MapType.Authors:
-                var authorsByBook = GetAuthorsByBook(input, readBooks);
-                var authorsInCountry = input.AuthorCitizenships
-                    .Where(r => string.Equals(r.Country.Iso, iso, StringComparison.Ordinal))
-                    .Select(r => r.AuthorId)
-                    .ToHashSet();
-                return readBooks.Where(b => authorsByBook.GetValueOrDefault(b, []).Overlaps(authorsInCountry)).ToList();
-            case MapType.Origins:
-                return input.BookOrigins
-                    .Where(r => readBooks.Contains(r.BookId) && string.Equals(r.Country.Iso, iso, StringComparison.Ordinal))
-                    .Select(r => r.BookId)
-                    .Distinct()
-                    .ToList();
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mapType), mapType, "Unknown map type.");
-        }
+        var authorsByBook = GetAuthorsByBook(input, readBooks);
+        var authorsInCountry = input.AuthorCitizenships
+            .Where(r => string.Equals(r.Country.Iso, iso, StringComparison.Ordinal))
+            .Select(r => r.AuthorId)
+            .ToHashSet();
+        return readBooks.Where(b => authorsByBook.GetValueOrDefault(b, []).Overlaps(authorsInCountry)).ToList();
     }
 
     /// <summary>
-    /// Authors of the Authors map with a citizenship in <paramref name="country"/> who wrote at least one book of the status set
+    /// Authors with a citizenship in <paramref name="country"/> who wrote at least one book of the status set
     /// (so the count equals <c>authorCount</c> of the country). Alphabetical without accents, ties by id; each author appears once.
     /// Each card carries the author's books taken from <paramref name="countryBooks"/> (the panel's already ordered books),
-    /// so the list reuses the same set, order and DTOs. Empty for the Origins map.
+    /// so the list reuses the same set, order and DTOs. Same for both map types.
     /// </summary>
     public static IReadOnlyList<CountryAuthorDto> GetAuthorsForCountry(
         MapType mapType, MapAggregationInput input, MapCountry country, IReadOnlyList<CountryBookDto> countryBooks,
@@ -134,11 +101,6 @@ public static class MapAggregator
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(country);
         ArgumentNullException.ThrowIfNull(countryBooks);
-        if (mapType != MapType.Authors)
-        {
-            return [];
-        }
-
         var readBooks = GetBookIds(input, status);
         var authorsByBook = GetAuthorsByBook(input, readBooks);
         var authorsOfReadBooks = authorsByBook.Values.SelectMany(a => a).ToHashSet();
@@ -220,7 +182,8 @@ public static class MapAggregator
                 countries.Count == 0 ? 0 : countries.Max(c => c.BookCount),
                 unknownBookCount,
                 countries,
-                status.ToString());
+                status.ToString(),
+                countries.Count == 0 ? 0 : countries.Max(c => c.AuthorCount));
         }
     }
 }

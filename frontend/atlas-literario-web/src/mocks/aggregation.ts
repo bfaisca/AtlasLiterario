@@ -6,8 +6,8 @@
  * Regras-chave:
  * - Conjunto base R = itens com status `Read` (os mapas aceitam, só para visualização, outro
  *   status ou `All`; estatísticas e Passaportes seguem sempre `Read`).
- * - Autores: C_a(b) = união das CIDADANIAS de todos os autores de b (um livro conta 1x por país).
- * - Obras: C_o(b) = países de origem de b.
+ * - País de um livro: C(b) = união das CIDADANIAS de todos os autores de b (um livro conta 1x por país).
+ *   As abas Autores/Obras compartilham essa geografia; a origem da obra não entra mais na conta.
  * - Livro sem país conhecido → `unknownBookCount` (desconhecido ≠ ausência).
  * - Total de livros lidos = |R|, nunca a soma dos bookCount.
  */
@@ -57,22 +57,16 @@ export function itemsForStatus(
   return status === 'All' ? [...items] : items.filter((item) => item.status === status)
 }
 
-/** Países de um livro no mapa indicado (conjunto, sem repetição). */
-export function countriesOfBook(book: BookDetailsDto, mapType: MapType): Set<string> {
-  if (mapType === 'Authors') {
-    return new Set(book.authors.flatMap((a) => a.nationalities.map((n) => n.countryIso)))
-  }
-  return new Set(book.originCountries.map((o) => o.countryIso))
+/** Países de um livro (conjunto, sem repetição): as cidadanias dos seus autores. */
+export function countriesOfBook(book: BookDetailsDto): Set<string> {
+  return new Set(book.authors.flatMap((a) => a.nationalities.map((n) => n.countryIso)))
 }
 
-/** Autores que fazem o livro contar no país (Authors: só os com cidadania lá; Origins: todos). */
-function authorsOfBookInCountry(book: BookDetailsDto, mapType: MapType, iso: string): string[] {
-  if (mapType === 'Authors') {
-    return book.authors
-      .filter((a) => a.nationalities.some((n) => n.countryIso === iso))
-      .map((a) => a.id)
-  }
-  return book.authors.map((a) => a.id)
+/** Autores que fazem o livro contar no país: só os com cidadania lá. */
+function authorsOfBookInCountry(book: BookDetailsDto, iso: string): string[] {
+  return book.authors
+    .filter((a) => a.nationalities.some((n) => n.countryIso === iso))
+    .map((a) => a.id)
 }
 
 function lookupCountry(countries: CountryLookup, iso: string): CountryDto {
@@ -96,7 +90,7 @@ export function computeMapData(
   let unknownBookCount = 0
 
   for (const item of read) {
-    const isos = countriesOfBook(item.book, mapType)
+    const isos = countriesOfBook(item.book)
     if (isos.size === 0) {
       unknownBookCount++
       continue
@@ -108,7 +102,7 @@ export function computeMapData(
         byCountry.set(iso, entry)
       }
       entry.books.add(item.book.id)
-      for (const authorId of authorsOfBookInCountry(item.book, mapType, iso)) {
+      for (const authorId of authorsOfBookInCountry(item.book, iso)) {
         entry.authors.add(authorId)
       }
     }
@@ -133,6 +127,7 @@ export function computeMapData(
     totalReadBooks: read.length,
     exploredCountries: data.length,
     maxBookCount: data.reduce((max, d) => Math.max(max, d.bookCount), 0),
+    maxAuthorCount: data.reduce((max, d) => Math.max(max, d.authorCount ?? 0), 0),
     unknownBookCount,
     countries: data,
   }
@@ -162,11 +157,9 @@ export function toCountryBook(item: LibraryItemDto): CountryBookDto {
 /** Autores com cidadania em `iso` nos livros do conjunto (ordem alfabética sem acento). */
 function toCountryAuthors(
   books: readonly LibraryItemDto[],
-  mapType: MapType,
   iso: string,
   countryName: string,
 ): CountryAuthorDto[] {
-  if (mapType !== 'Authors') return []
   const byId = new Map<string, CountryAuthorDto>()
   // `books` já vem em finishedDate desc, então os livros de cada autor herdam a ordem.
   for (const item of books) {
@@ -203,9 +196,9 @@ export function computeCountryDetail(
 ): CountryDetailDto {
   const country = lookupCountry(countries, iso)
   const books = itemsForStatus(items, status)
-    .filter((item) => countriesOfBook(item.book, mapType).has(iso))
+    .filter((item) => countriesOfBook(item.book).has(iso))
     .sort(compareFinishedDesc)
-  const authors = new Set(books.flatMap((i) => authorsOfBookInCountry(i.book, mapType, iso)))
+  const authors = new Set(books.flatMap((i) => authorsOfBookInCountry(i.book, iso)))
   return {
     mapType,
     status,
@@ -215,7 +208,7 @@ export function computeCountryDetail(
     bookCount: books.length,
     authorCount: authors.size,
     books: books.map(toCountryBook),
-    authors: toCountryAuthors(books, mapType, iso, country.namePt),
+    authors: toCountryAuthors(books, iso, country.namePt),
   }
 }
 
@@ -260,10 +253,8 @@ export function computeDashboard(
     readingNow: items.filter((i) => i.status === 'Reading').length,
     wantToRead: items.filter((i) => i.status === 'WantToRead').length,
     recentlyFinished: [...read].sort(compareFinishedDesc).slice(0, 6).map(toCountryBook),
-    topCountries: [
-      ...authors.countries.slice(0, 5).map((d) => toTopCountry(d, 'Authors')),
-      ...origins.countries.slice(0, 5).map((d) => toTopCountry(d, 'Origins')),
-    ],
+    // Uma geografia só: a aba "Obras" não repete a lista.
+    topCountries: authors.countries.slice(0, 5).map((d) => toTopCountry(d, 'Authors')),
     passportProgress: progress(distinct.size, totalCountries),
   }
 }
@@ -310,8 +301,10 @@ export function computeTimeline(items: readonly LibraryItemDto[]): TimelinePoint
   for (let month = first; month <= last; month = nextMonth(month)) {
     const finished = byMonth.get(month) ?? []
     for (const item of finished) {
-      countriesOfBook(item.book, 'Authors').forEach((iso) => authors.add(iso))
-      countriesOfBook(item.book, 'Origins').forEach((iso) => origins.add(iso))
+      countriesOfBook(item.book).forEach((iso) => {
+        authors.add(iso)
+        origins.add(iso) // mesma geografia nas duas abas
+      })
     }
     cumulativeBooks += finished.length
     timeline.push({

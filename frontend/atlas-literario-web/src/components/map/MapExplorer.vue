@@ -72,11 +72,24 @@ const tooltipStyle = computed(() => {
   }
 })
 
-const unknownCopy = computed(() =>
-  props.mapType === 'Authors'
-    ? 'de autor sem nacionalidade conhecida'
-    : 'de obra sem origem conhecida',
+/**
+ * As duas abas usam a mesma geografia (a nacionalidade do autor); mudam a métrica de cor e o painel:
+ * Autores → nº de autores; Obras → nº de livros.
+ */
+const metric = computed<'author' | 'book'>(() => (props.mapType === 'Authors' ? 'author' : 'book'))
+const colorData = computed(() =>
+  ((shown.value ?? current.value)?.countries ?? []).map((c) => ({
+    ...c,
+    value: metric.value === 'author' ? (c.authorCount ?? 0) : c.bookCount,
+  })),
 )
+const colorMax = computed(() => {
+  const map = shown.value ?? current.value
+  if (!map) return 0
+  return metric.value === 'author' ? (map.maxAuthorCount ?? 0) : map.maxBookCount
+})
+
+const unknownCopy = 'de autor sem nacionalidade conhecida'
 </script>
 
 <template>
@@ -84,8 +97,8 @@ const unknownCopy = computed(() =>
     <div class="explorer__main" :class="{ 'explorer__main--panel': !!selectedDatum }">
       <div ref="stage" class="explorer__stage" data-keep-panel :aria-busy="loading">
         <WorldMap
-          :data="(shown ?? current)?.countries ?? []"
-          :max-book-count="(shown ?? current)?.maxBookCount ?? 0"
+          :data="colorData"
+          :max-book-count="colorMax"
           :selected-iso="selectedIso"
           :label="MAP_TYPE_LABELS[mapType]"
           @country-hover="hover = $event"
@@ -93,7 +106,11 @@ const unknownCopy = computed(() =>
         />
         <div v-if="hover" class="tooltip" :style="tooltipStyle" role="status">
           <strong>{{ hover.name }}</strong>
-          <span v-if="hover.datum">
+          <span v-if="hover.datum && metric === 'author'">
+            {{ pluralize(hover.datum.authorCount ?? 0, 'autor', 'autores') }}
+            · {{ pluralize(hover.datum.bookCount, 'livro', 'livros') }}
+          </span>
+          <span v-else-if="hover.datum">
             {{ pluralize(hover.datum.bookCount, 'livro', 'livros') }}
             <template v-if="hover.datum.authorCount">
               · {{ pluralize(hover.datum.authorCount, 'autor', 'autores') }}
@@ -112,7 +129,7 @@ const unknownCopy = computed(() =>
           <slot name="empty" />
         </div>
         <div class="explorer__legend">
-          <MapLegend :max-book-count="(shown ?? current)?.maxBookCount ?? 0" />
+          <MapLegend :max-book-count="colorMax" :unit="metric" />
         </div>
       </div>
 

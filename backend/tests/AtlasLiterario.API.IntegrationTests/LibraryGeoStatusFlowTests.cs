@@ -145,8 +145,8 @@ public sealed class LibraryGeoStatusFlowTests(AtlasApiFactory factory) : IClassF
         all.ExploredCountries.ShouldBe(2);
 
         var originsAll = await ReadAsync<MapDataDto>(await client.GetAsync("/api/maps/origins?status=all"), HttpStatusCode.OK);
-        originsAll.Countries.ShouldHaveSingleItem().Iso.ShouldBe("BRA");
-        originsAll.UnknownBookCount.ShouldBe(1);
+        originsAll.Countries.Select(c => c.Iso).ShouldBe(["BRA", "JPN"], ignoreOrder: true); // same geography as the authors map
+        originsAll.UnknownBookCount.ShouldBe(0);
         (await ReadAsync<MapDataDto>(await client.GetAsync("/api/maps/origins?status=Reading"), HttpStatusCode.OK))
             .TotalReadBooks.ShouldBe(0);
 

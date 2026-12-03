@@ -103,7 +103,7 @@ describe('mock: POST /books com authorIds (contrato v1.10)', () => {
 })
 
 describe('mock: GET /maps/{type}/countries/{iso} traz authors (contrato v1.10)', () => {
-  it('Authors: autor com 2 nacionalidades aparece nos dois países; Origins: authors = []', async () => {
+  it('Authors: autor com 2 nacionalidades aparece nos dois países; Origins traz os mesmos autores', async () => {
     const api = await setup()
     const aut = await api.maps.getCountryDetail('Authors', 'AUT', 'All')
     const cze = await api.maps.getCountryDetail('Authors', 'CZE', 'All')
@@ -111,7 +111,9 @@ describe('mock: GET /maps/{type}/countries/{iso} traz authors (contrato v1.10)',
     expect(cze.authors.map((a) => a.name)).toContain('Franz Kafka')
     expect(aut.authors.every((a) => a.countryIso === 'AUT')).toBe(true)
     const origins = await api.maps.getCountryDetail('Origins', 'COL')
-    expect(origins.authors).toEqual([])
+    const authors = await api.maps.getCountryDetail('Authors', 'COL')
+    expect(origins.authors).toEqual(authors.authors)
+    expect(origins.authors.length).toBeGreaterThan(0)
     expect(origins.books.length).toBeGreaterThan(0)
   })
 })

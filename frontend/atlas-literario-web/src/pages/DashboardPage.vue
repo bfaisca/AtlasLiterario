@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useStatisticsStore } from '@/stores/statistics'
 import { getErrorMessage } from '@/api/errors'
 import { formatDate, formatNumber } from '@/utils/format'
-import { MAP_TYPE_LABELS, pluralize } from '@/utils/labels'
+import { pluralize } from '@/utils/labels'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseSpinner from '@/components/ui/BaseSpinner.vue'
@@ -20,12 +20,9 @@ const { dashboard, dashboardLoading: loading, dashboardError: error } = storeToR
 
 const firstName = computed(() => auth.user?.name.split(' ')[0] ?? '')
 
-/** "Até 5, por mapa": um ranking para cada mapa, na ordem do contrato. */
-const topByMap = computed(() =>
-  (['Authors', 'Origins'] as const).map((type) => ({
-    type,
-    countries: dashboard.value?.topCountries.filter((c) => c.mapType === type) ?? [],
-  })),
+/** Até 5 países com mais livros (uma geografia só: a nacionalidade do autor). */
+const topCountries = computed(
+  () => dashboard.value?.topCountries.filter((c) => c.mapType === 'Authors') ?? [],
 )
 
 onMounted(() => statistics.fetchDashboard())
@@ -66,11 +63,10 @@ onMounted(() => statistics.fetchDashboard())
           accent
         />
         <StatTile
-          label="Países · autores"
+          label="Países explorados"
           :value="dashboard.countriesByAuthors"
-          caption="nacionalidades"
+          caption="nacionalidades dos autores"
         />
-        <StatTile label="Países · obras" :value="dashboard.countriesByOrigins" caption="origens" />
         <StatTile
           label="Países distintos"
           :value="dashboard.distinctCountries"
@@ -107,18 +103,12 @@ onMounted(() => statistics.fetchDashboard())
 
         <BaseCard aria-labelledby="dash-top">
           <h2 id="dash-top" class="eyebrow">Países com mais livros</h2>
-          <template v-if="dashboard.topCountries.length">
-            <section v-for="group in topByMap" :key="group.type" class="top-group">
-              <h3 class="top-group__title">{{ MAP_TYPE_LABELS[group.type] }}</h3>
-              <ol v-if="group.countries.length" role="list" class="top">
-                <li v-for="country in group.countries" :key="country.iso">
-                  <span>{{ country.name }}</span>
-                  <span class="numeric">{{ country.bookCount }}</span>
-                </li>
-              </ol>
-              <p v-else class="muted">Nenhum país identificado.</p>
-            </section>
-          </template>
+          <ol v-if="topCountries.length" role="list" class="top">
+            <li v-for="country in topCountries" :key="country.iso">
+              <span>{{ country.name }}</span>
+              <span class="numeric">{{ country.bookCount }}</span>
+            </li>
+          </ol>
           <p v-else class="muted">Conclua leituras para ver seus países.</p>
         </BaseCard>
       </div>
@@ -185,18 +175,6 @@ onMounted(() => statistics.fetchDashboard())
   margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
-}
-.top-group {
-  margin-top: var(--space-4);
-}
-.top-group__title {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--color-text-muted);
-}
-.top-group .top {
-  margin-top: var(--space-2);
 }
 .top li {
   display: grid;

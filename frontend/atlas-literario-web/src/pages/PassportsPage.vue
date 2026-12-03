@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useStatisticsStore } from '@/stores/statistics'
 import { getErrorMessage } from '@/api/errors'
 import type { CountryMapDatum } from '@/types/api'
-import { CONTINENT_LABELS, MAP_TYPE_LABELS, pluralize } from '@/utils/labels'
+import { CONTINENT_LABELS, pluralize } from '@/utils/labels'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseSpinner from '@/components/ui/BaseSpinner.vue'
@@ -23,17 +23,14 @@ const isEmpty = computed(
     !!passports.value &&
     passports.value.distinctCountries === 0 &&
     passports.value.timeline.length === 0 &&
-    passports.value.authors.unknownBookCount === 0 &&
-    passports.value.origins.unknownBookCount === 0,
+    passports.value.authors.unknownBookCount === 0,
 )
 
 const rankings = computed(() => {
   const data = passports.value
   if (!data) return []
-  return [
-    { type: 'Authors' as const, stats: data.authors },
-    { type: 'Origins' as const, stats: data.origins },
-  ].map(({ type, stats }) => {
+  // Uma geografia só (a nacionalidade do autor): o ranking não se repete para a aba "Obras".
+  return [{ type: 'Authors' as const, stats: data.authors }].map(({ type, stats }) => {
     const top: CountryMapDatum[] = stats.booksByCountry.slice(0, TOP_COUNT)
     const max = Math.max(1, ...top.map((c) => c.bookCount))
     return { type, stats, top: top.map((c) => ({ ...c, ratio: c.bookCount / max })) }
@@ -82,14 +79,9 @@ onMounted(() => statistics.fetchPassports())
       <BaseCard padding="none" class="stats" role="group" aria-label="Resumo do passaporte">
         <StatTile label="Países distintos" :value="passports.distinctCountries" accent />
         <StatTile
-          :label="MAP_TYPE_LABELS.Authors"
+          label="Países explorados"
           :value="passports.authors.exploredCountries"
           :caption="`${pluralize(passports.authors.unknownBookCount, 'livro', 'livros')} sem nacionalidade conhecida`"
-        />
-        <StatTile
-          :label="MAP_TYPE_LABELS.Origins"
-          :value="passports.origins.exploredCountries"
-          :caption="`${pluralize(passports.origins.unknownBookCount, 'livro', 'livros')} sem origem conhecida`"
         />
         <StatTile
           label="Do mundo"
@@ -128,9 +120,7 @@ onMounted(() => statistics.fetchPassports())
           :key="ranking.type"
           :aria-labelledby="`ranking-${ranking.type}`"
         >
-          <h2 :id="`ranking-${ranking.type}`" class="eyebrow">
-            Países com mais livros · {{ MAP_TYPE_LABELS[ranking.type] }}
-          </h2>
+          <h2 :id="`ranking-${ranking.type}`" class="eyebrow">Países com mais livros</h2>
           <ol v-if="ranking.top.length" role="list" class="top">
             <li v-for="country in ranking.top" :key="country.iso">
               <span>{{ country.name }}</span>

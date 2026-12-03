@@ -11,7 +11,7 @@ import BookDetailsPage from '../BookDetailsPage.vue'
 
 const api = vi.hoisted(() => ({
   library: { get: vi.fn() },
-  books: { updateOriginCountries: vi.fn(), update: vi.fn() },
+  books: { update: vi.fn() },
   authors: { updateCountries: vi.fn(), search: vi.fn() },
   countries: { list: vi.fn().mockResolvedValue([]) },
 }))
@@ -92,19 +92,19 @@ const labels = (wrapper: Awaited<ReturnType<typeof mountAs>>) =>
 
 describe('BookDetailsPage: quem pode alterar países', () => {
   beforeEach(() => {
-    api.books.updateOriginCountries.mockReset()
     api.authors.updateCountries.mockReset()
   })
   afterEach(() => {
     document.body.innerHTML = ''
   })
 
-  it('usuário comum + conjuntos vazios ("Desconhecida"): vê "Informar país" (autor e obra), sem nota', async () => {
+  it('usuário comum + conjuntos vazios ("Desconhecida"): vê "Informar país" do autor, sem nota', async () => {
     const wrapper = await mountAs('User', false)
-    expect(labels(wrapper)).toEqual(['Informar país de Autora', 'Informar país de origem da obra'])
-    expect(wrapper.findAll('button').filter((b) => b.text() === 'Informar país')).toHaveLength(2)
+    expect(labels(wrapper)).toEqual(['Informar país de Autora'])
+    expect(wrapper.findAll('button').filter((b) => b.text() === 'Informar país')).toHaveLength(1)
     expect(wrapper.text()).not.toContain(NOTE)
     expect(wrapper.text()).toContain('Desconhecida')
+    expect(wrapper.text()).not.toMatch(/origem da obra/i) // a origem da obra saiu da tela
   })
 
   it('usuário comum + preenchido: sem botão de edição e com a nota visível (texto, sem tooltip)', async () => {
@@ -121,31 +121,31 @@ describe('BookDetailsPage: quem pode alterar países', () => {
 
   it('moderador + preenchido: vê "Editar países" e não vê a nota', async () => {
     const wrapper = await mountAs('Moderator', true)
-    expect(labels(wrapper)).toEqual(['Editar países de Autora', 'Editar países de origem da obra'])
+    expect(labels(wrapper)).toEqual(['Editar países de Autora'])
     expect(wrapper.text()).not.toContain(NOTE)
   })
 
   it('moderador + vazio: também vê "Informar país"', async () => {
     const wrapper = await mountAs('Moderator', false)
-    expect(labels(wrapper)).toEqual(['Informar país de Autora', 'Informar país de origem da obra'])
+    expect(labels(wrapper)).toEqual(['Informar país de Autora'])
   })
 
   it('o seletor mantém o aviso de que vale para todos os leitores', async () => {
     const wrapper = await mountAs('User', false)
-    await wrapper.find('button[aria-label="Informar país de origem da obra"]').trigger('click')
+    await wrapper.find('button[aria-label="Informar país de Autora"]').trigger('click')
     await flushPromises()
     expect(document.querySelector('.geo-warning')!.textContent).toContain('todos os leitores')
   })
 
   it('403 geo.moderator_required: mensagem em português, fecha o seletor e refaz a leitura do item', async () => {
-    api.books.updateOriginCountries.mockRejectedValue(
+    api.authors.updateCountries.mockRejectedValue(
       new ApiError({ status: 403, title: 'x', code: 'geo.moderator_required' }),
     )
     const wrapper = await mountAs('User', false)
     const reads = api.library.get.mock.calls.length
     api.library.get.mockResolvedValue(itemWith(true)) // outra pessoa preencheu enquanto isso
 
-    await wrapper.find('button[aria-label="Informar país de origem da obra"]').trigger('click')
+    await wrapper.find('button[aria-label="Informar país de Autora"]').trigger('click')
     await flushPromises()
     const save = [...document.querySelectorAll<HTMLButtonElement>('.panel__footer button')].find(
       (b) => b.textContent?.includes('Salvar correção'),

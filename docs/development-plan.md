@@ -90,6 +90,13 @@ Backend: endpoints de mapa e de detalhe por país usando o `MapAggregator`. Fron
 - Validação: backend 274 testes (EF InMemory; rollback não exercitado em PostgreSQL real), frontend 301 testes, type-check, lint, prettier e build OK.
 - Pendente: execução no banco real (com backup) pelo usuário.
 
+## Geografia só pelo autor ✅ (2026-12-03)
+
+- Decisão: o país de um livro vem **somente do autor**. A aba **Autores** colore por nº de autores e lista autores (com seus livros); a aba **Obras** colore por nº de livros e lista livros. Contrato v1.14 (aditivo: `maxAuthorCount`).
+- Origem da obra aposentada sem apagar: telas, mapas, estatísticas e filtros não a usam; tabela `book_origin_country`, `PUT /books/{id}/origin-countries` e `geoMissing=origin|any|both` permanecem na API.
+- Validação: backend 396 testes e frontend 436 testes passando; `vue-tsc`, eslint, prettier e `npm run build` limpos.
+- Pendente: publicar (commit/push autorizado) e conferir no ambiente real.
+
 ## Preparação para publicação (Vercel + Render + Neon) 🔶 (2026-11-24)
 - Código: cabeçalhos de proxy (`ForwardedHeaders:Enabled`), limite de tentativas por IP nos endpoints de credencial, Swagger UI desligada em `Production`. Backend: 395 testes passando (6 novos em `DeploymentHardeningTests`; os de PostgreSQL real continuam fora de alcance).
 - Documentação: `docs/deployment.md`; `frontend/atlas-literario-web/vercel.json` com URL do Render a preencher.

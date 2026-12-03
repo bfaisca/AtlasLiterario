@@ -38,7 +38,6 @@ const dashboard: DashboardDto = {
   topCountries: [
     { iso: 'BRA', name: 'Brasil', bookCount: 4, mapType: 'Authors' },
     { iso: 'FRA', name: 'França', bookCount: 2, mapType: 'Authors' },
-    { iso: 'COL', name: 'Colômbia', bookCount: 3, mapType: 'Origins' },
   ],
   passportProgress: progress,
 }
@@ -139,17 +138,13 @@ describe('DashboardPage', () => {
     expect(wrapper.text()).toContain('Farol')
   })
 
-  it('"países com mais livros" são agrupados por mapa', async () => {
+  it('"países com mais livros" é um único ranking, pelo país do autor', async () => {
     statsApi.dashboard.mockResolvedValue(dashboard)
     const wrapper = mountPage(DashboardPage)
     await flushPromises()
-    const groups = wrapper.findAll('.top-group')
-    expect(groups).toHaveLength(2)
-    expect(groups[0]!.text()).toContain('Nacionalidades dos autores')
-    expect(groups[0]!.text()).toContain('Brasil')
-    expect(groups[0]!.text()).toContain('França')
-    expect(groups[1]!.text()).toContain('Origem das obras')
-    expect(groups[1]!.text()).toContain('Colômbia')
+    const items = wrapper.findAll('ol.top li')
+    expect(items.map((li) => li.text())).toEqual(['Brasil4', 'França2'])
+    expect(wrapper.text()).not.toContain('Origem das obras')
   })
 
   it('estado vazio (sem leituras concluídas) tem mensagens amigáveis', async () => {
@@ -184,7 +179,7 @@ describe('DashboardPage', () => {
 describe('PassportsPage', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('resumo, continentes com progressbar acessível, rankings por mapa e evolução', async () => {
+  it('resumo, continentes com progressbar acessível, ranking único e evolução', async () => {
     statsApi.passports.mockResolvedValue(passports)
     const wrapper = mountPage(PassportsPage)
     await flushPromises()
@@ -200,9 +195,10 @@ describe('PassportsPage', () => {
     expect(bars[0]!.attributes('aria-valuetext')).toBe('3 de 44 países')
 
     const rankings = wrapper.findAll('.rankings section')
+    expect(rankings).toHaveLength(1) // uma geografia só: o país do autor
     expect(rankings[0]!.text()).toContain('Brasil')
     expect(rankings[0]!.text()).toContain('França')
-    expect(rankings[1]!.text()).toContain('Nenhum país identificado neste mapa ainda.')
+    expect(wrapper.text()).not.toContain('Origem das obras')
 
     const chart = wrapper.find('svg[role="img"]')
     expect(chart.attributes('aria-label')).toContain('3 livros lidos')

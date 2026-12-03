@@ -18,8 +18,8 @@ export const CONTINENT_LABELS: Record<Continent, string> = {
 }
 
 export const MAP_TYPE_LABELS: Record<MapType, string> = {
-  Authors: 'Nacionalidades dos autores',
-  Origins: 'Origem das obras',
+  Authors: 'Autores por país',
+  Origins: 'Obras por país do autor',
 }
 
 export const MAP_TYPE_SHORT_LABELS: Record<MapType, string> = {

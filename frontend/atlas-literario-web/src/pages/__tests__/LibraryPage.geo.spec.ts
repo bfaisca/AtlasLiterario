@@ -49,15 +49,12 @@ describe('LibraryPage: filtro de dados geográficos', () => {
     document.body.innerHTML = ''
   })
 
-  it('oferece as cinco opções, com "Todos os livros" como padrão', async () => {
+  it('oferece duas opções, com "Todos os livros" como padrão', async () => {
     const { wrapper } = await setup('/library')
     const select = wrapper.find('[data-testid="geo-missing-select"]')
     expect(select.findAll('option').map((o) => o.text())).toEqual([
       'Todos os livros',
-      'Falta algum país',
-      'Sem país da obra',
       'Sem país do autor',
-      'Sem nenhum dos dois',
     ])
     expect((select.element as HTMLSelectElement).value).toBe('')
     expect(libraryApi.list.mock.calls[0]![0]).not.toHaveProperty('geoMissing')
@@ -65,11 +62,11 @@ describe('LibraryPage: filtro de dados geográficos', () => {
 
   it('escolher uma opção grava na URL e consulta a API com geoMissing (página 1)', async () => {
     const { wrapper, router } = await setup('/library')
-    await wrapper.find('[data-testid="geo-missing-select"]').setValue('origin')
+    await wrapper.find('[data-testid="geo-missing-select"]').setValue('author')
     await flushPromises()
-    expect(router.currentRoute.value.query.geoMissing).toBe('origin')
+    expect(router.currentRoute.value.query.geoMissing).toBe('author')
     expect(libraryApi.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ geoMissing: 'origin', page: 1 }),
+      expect.objectContaining({ geoMissing: 'author', page: 1 }),
     )
     await wrapper.find('[data-testid="geo-missing-select"]').setValue('')
     await flushPromises()
@@ -77,18 +74,18 @@ describe('LibraryPage: filtro de dados geográficos', () => {
   })
 
   it('lê ?geoMissing= da URL e preserva os demais filtros', async () => {
-    const { wrapper } = await setup('/library?geoMissing=both&status=Read')
+    const { wrapper } = await setup('/library?geoMissing=author&status=Read')
     expect(
       (wrapper.find('[data-testid="geo-missing-select"]').element as HTMLSelectElement).value,
-    ).toBe('both')
+    ).toBe('author')
     expect(libraryApi.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ geoMissing: 'both', status: ['Read'] }),
+      expect.objectContaining({ geoMissing: 'author', status: ['Read'] }),
     )
   })
 
   it('lista vazia só com esse filtro mostra mensagem própria e permite voltar a todos', async () => {
     libraryApi.list.mockResolvedValue(paged([]))
-    const { wrapper, router } = await setup('/library?geoMissing=any')
+    const { wrapper, router } = await setup('/library?geoMissing=author')
     expect(wrapper.text()).toContain('Nenhum livro com dados geográficos faltando.')
     const back = wrapper.findAll('button').find((b) => b.text() === 'Ver todos os livros')!
     await back.trigger('click')
@@ -98,16 +95,16 @@ describe('LibraryPage: filtro de dados geográficos', () => {
 
   it('com outro filtro junto, a lista vazia usa a mensagem genérica', async () => {
     libraryApi.list.mockResolvedValue(paged([]))
-    const { wrapper } = await setup('/library?geoMissing=any&status=Reading')
+    const { wrapper } = await setup('/library?geoMissing=author&status=Reading')
     expect(wrapper.text()).toContain('Nenhum livro com esses filtros')
   })
 
-  it('os cartões listados mostram os avisos de obra/autor sem país', async () => {
+  it('os cartões listados mostram o aviso de autor sem país (e nenhum de obra)', async () => {
     const missing = library.filter((i) => i.book.title === 'As Mil e Uma Noites')
     libraryApi.list.mockResolvedValue(paged(missing))
-    const { wrapper } = await setup('/library?geoMissing=both')
-    expect(wrapper.text()).toContain('Obra sem país')
+    const { wrapper } = await setup('/library?geoMissing=author')
     expect(wrapper.text()).toContain('Autor sem país')
+    expect(wrapper.text()).not.toContain('Obra sem país')
   })
 
   it('troca de conta: a página não reutiliza os livros do usuário anterior', async () => {

@@ -176,12 +176,8 @@ const mapCurrent = computed(() => source.data(mapType.value, 'Read'))
           <dd class="numeric">{{ profile.readBooksCount }}</dd>
         </div>
         <div>
-          <dt>Países · autores</dt>
+          <dt>Países explorados</dt>
           <dd class="numeric">{{ profile.exploredCountriesAuthors }}</dd>
-        </div>
-        <div>
-          <dt>Países · obras</dt>
-          <dd class="numeric">{{ profile.exploredCountriesOrigins }}</dd>
         </div>
       </dl>
 

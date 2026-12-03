@@ -6,13 +6,12 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextArea from '@/components/ui/BaseTextArea.vue'
 import AuthorAutocomplete from '@/components/books/AuthorAutocomplete.vue'
-import CountryPicker from '@/components/geo/CountryPicker.vue'
 
 /** Campos bibliográficos (cadastro manual e correção). Validação: utils/bookForm. */
-const props = withDefaults(
-  defineProps<{ errors?: BookErrors; showOrigins?: boolean; coverUrlLabel?: string }>(),
-  { errors: () => ({}), showOrigins: false, coverUrlLabel: 'URL da capa' },
-)
+const props = withDefaults(defineProps<{ errors?: BookErrors; coverUrlLabel?: string }>(), {
+  errors: () => ({}),
+  coverUrlLabel: 'URL da capa',
+})
 const draft = defineModel<BookDraft>({ required: true })
 
 const uploadedCover = computed(() => isUploadedCoverUrl(draft.value.coverUrl))
@@ -150,26 +149,10 @@ function removeAuthor(index: number) {
       :rows="3"
       @update:model-value="set('description', $event)"
     />
-
-    <CountryPicker
-      v-if="props.showOrigins"
-      :model-value="draft.originCountryIsos"
-      label="Países de origem da obra"
-      hint="Origem literária da obra — não confundir com a nacionalidade do autor nem com o local da história."
-      @update:model-value="set('originCountryIsos', $event)"
-    />
-    <p v-if="props.showOrigins" class="book-form__moderation" role="note">
-      Depois de salvo, só moderadores poderão alterar estes países.
-    </p>
   </div>
 </template>
 
 <style scoped>
-.book-form__moderation {
-  margin-top: calc(-1 * var(--space-2));
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
 .book-form {
   display: flex;
   flex-direction: column;

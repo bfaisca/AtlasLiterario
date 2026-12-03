@@ -75,13 +75,9 @@ public sealed partial class LibraryService(
         {
             items = mapType switch
             {
-                MapType.Authors => items.Where(ub => ub.Book!.Authors.Any(ba => ba.Author!.Countries.Any(c =>
+                // The map country is the author's citizenship for every map type (work origin no longer counts).
+                _ => items.Where(ub => ub.Book!.Authors.Any(ba => ba.Author!.Countries.Any(c =>
                     c.RelationshipType == AuthorCountryRelationship.Citizenship && c.Country!.IsoCode == countryIso))),
-                MapType.Origins => items.Where(ub => ub.Book!.OriginCountries.Any(o => o.Country!.IsoCode == countryIso)),
-                _ => items.Where(ub =>
-                    ub.Book!.OriginCountries.Any(o => o.Country!.IsoCode == countryIso)
-                    || ub.Book.Authors.Any(ba => ba.Author!.Countries.Any(c =>
-                        c.RelationshipType == AuthorCountryRelationship.Citizenship && c.Country!.IsoCode == countryIso))),
             };
         }
 

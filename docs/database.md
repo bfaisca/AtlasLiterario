@@ -101,7 +101,8 @@ id · wikidata_qid varchar(20) (Estado histórico, ex.: `Q28513` Áustria-Hungri
 
 **PK (author_id, country_id, relationship_type)**; índice em (country_id, relationship_type).
 
-### `book_origin_country`
+### `book_origin_country` (aposentada das telas e cálculos em 2026-12-03; mantida)
+Não é lida por mapas, estatísticas ou filtros. Os dados e o endpoint de edição permanecem para não quebrar o que existe.
 book_id FK (cascade) · country_id FK · source · confidence · is_verified · updated_by_user_id · created_at/updated_at. **PK (book_id, country_id)**; índice em country_id.
 
 ### `user_book`

@@ -5,8 +5,8 @@ import { MAP_TYPE_SHORT_LABELS } from '@/utils/labels'
 const model = defineModel<MapType>({ required: true })
 const options: MapType[] = ['Authors', 'Origins']
 const HINTS: Record<MapType, string> = {
-  Authors: 'Países das nacionalidades dos autores',
-  Origins: 'Países de origem literária das obras',
+  Authors: 'Cor pelo número de autores; o painel lista os autores',
+  Origins: 'Cor pelo número de livros; o painel lista os livros',
 }
 </script>
 

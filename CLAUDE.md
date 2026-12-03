@@ -6,10 +6,12 @@ O Atlas Literário é uma aplicação web de catalogação de livros e exploraç
 
 O objetivo é permitir que usuários organizem suas bibliotecas pessoais e visualizem, através de mapas-múndi interativos, os países que conheceram por meio das obras e dos autores que leram.
 
-O principal diferencial são dois mapas independentes:
+O principal diferencial é o mapa-múndi literário. **A geografia vem somente do autor** (decisão de 2026-12-03): um país é explorado quando o usuário leu um livro de um autor com a nacionalidade/cidadania daquele país. O mapa tem duas visões sobre essa mesma geografia:
 
-1. **Mapa de nacionalidades dos autores:** países associados às nacionalidades ou cidadanias dos autores dos livros concluídos.
-2. **Mapa de origem das obras:** países associados à origem literária das obras concluídas.
+1. **Autores:** colore os países pela quantidade de autores e lista os autores (cada um com seus livros).
+2. **Obras:** colore os países pela quantidade de livros e lista os livros.
+
+A origem literária da obra foi aposentada das telas e dos cálculos (o código e a tabela `book_origin_country` permanecem por compatibilidade).
 
 A aplicação também terá estatísticas, Passaportes Literários, dashboard e compartilhamento dos mapas.
 
@@ -171,14 +173,16 @@ Livros desejados, em andamento ou abandonados não contam como leituras concluí
 
 O usuário pode visualizar o mapa filtrado por outro status (WantToRead, Reading, Abandoned) ou por todos (All). É apenas um filtro de visualização: o padrão continua sendo Read, e Passaportes Literários, estatísticas e compartilhamento seguem considerando somente livros Read.
 
-Os mapas devem ser independentes:
+As duas visões (Autores e Obras) usam a mesma geografia, a cidadania do autor. Exemplo: ao ler 7 livros de Machado de Assis, o Brasil conta como 1 país, 1 autor e 7 livros.
 
-- Author Nationalities.
-- Book Origins.
+Visões:
+
+- Authors (`MapType.Authors`): cor pela quantidade de autores.
+- Books (`MapType.Origins`, nome mantido por compatibilidade da API): cor pela quantidade de livros.
 
 Um autor pode ter múltiplas nacionalidades ou cidadanias.
 
-Uma obra pode ter múltiplos países de origem, quando aplicável.
+A origem da obra não entra nos mapas nem nas estatísticas: o país de um livro é o do(s) seu(s) autor(es). Um livro conta uma vez por país.
 
 Não confundir:
 
@@ -308,7 +312,7 @@ Indicadores:
 
 - Países explorados através dos autores.
 - Países explorados através das obras.
-- Países distintos considerando os dois mapas.
+- Países distintos (a mesma geografia nas duas visões).
 - Continentes explorados.
 - Países com maior quantidade de livros.
 - Evolução histórica das leituras.
@@ -425,7 +429,7 @@ Prioridades:
 4. Integrações bibliográficas.
 5. Identificação geográfica.
 6. Mapa de nacionalidades.
-7. Mapa de origem das obras.
+7. Visão Obras do mapa (mesma geografia do autor).
 8. Dashboard.
 9. Passaportes Literários.
 10. Compartilhamento.

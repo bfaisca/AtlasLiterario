@@ -14,23 +14,21 @@ function render(title: string) {
 }
 
 describe('BookCard', () => {
-  it('mostra título, autores, status e origem', () => {
+  it('mostra título, autores e status (sem país da obra)', () => {
     const wrapper = render('Cem Anos de Solidão')
     expect(wrapper.text()).toContain('Cem Anos de Solidão')
     expect(wrapper.text()).toContain('Gabriel García Márquez')
     expect(wrapper.text()).toContain('Lido')
-    expect(wrapper.text()).toContain('Colômbia')
+    expect(wrapper.text()).not.toContain('Colômbia') // o país vem do autor, não é exibido no cartão
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'library-item',
       params: { id: find('Cem Anos de Solidão').id },
     })
   })
 
-  it('sinaliza obra sem país (desconhecido) em vez de omitir', () => {
+  it('autor com nacionalidade conhecida não gera aviso', () => {
     const wrapper = render('O Processo')
-    const gaps = wrapper.find('.book-card__gaps').text()
-    expect(gaps).toContain('Obra sem país')
-    expect(gaps).not.toContain('Autor sem país') // Kafka tem nacionalidade conhecida
+    expect(wrapper.find('.book-card__gaps').exists()).toBe(false) // Kafka tem nacionalidade conhecida
   })
 
   it('sinaliza autor sem país quando nenhum autor tem nacionalidade', () => {
@@ -38,13 +36,12 @@ describe('BookCard', () => {
     const gaps = wrapper.find('.book-card__gaps').text()
     expect(gaps).toContain('Autor sem país')
     expect(gaps).not.toContain('Obra sem país')
-    expect(wrapper.text()).toContain('Noruega')
   })
 
-  it('sem autores cadastrados e sem origem mostra os dois avisos', () => {
+  it('sem autores cadastrados mostra o aviso de autor sem país', () => {
     const wrapper = render('As Mil e Uma Noites')
     const gaps = wrapper.findAll('.book-card__gap').map((g) => g.text())
-    expect(gaps).toEqual(['Obra sem país', 'Autor sem país'])
+    expect(gaps).toEqual(['Autor sem país'])
   })
 
   it('cartão completo não mostra avisos', () => {

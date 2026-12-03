@@ -74,11 +74,10 @@ describe('ManualBookPage: capa', () => {
     document.body.innerHTML = ''
   })
 
-  it('avisa que, depois de salvo, só moderadores poderão alterar os países de origem', async () => {
+  it('não pede país de origem da obra (o país vem da nacionalidade do autor)', async () => {
     const { wrapper } = await setup()
-    expect(wrapper.find('.book-form__moderation').text()).toBe(
-      'Depois de salvo, só moderadores poderão alterar estes países.',
-    )
+    expect(wrapper.find('.book-form__moderation').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(/origem da obra|países de origem/i)
   })
 
   it('arquivo e URL da capa são mutuamente exclusivos', async () => {

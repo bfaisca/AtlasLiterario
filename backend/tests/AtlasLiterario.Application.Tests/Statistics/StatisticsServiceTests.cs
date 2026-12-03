@@ -125,7 +125,7 @@ public sealed class StatisticsServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Author_with_two_nationalities_and_work_with_two_origins_count_in_each_country_and_a_country_counts_once()
+    public async Task Author_with_two_nationalities_counts_in_each_country_and_a_country_counts_once()
     {
         var kafka = AddAuthor("Kafka", "AUT", "CZE");
         var coauthored = AddAuthor("Coautor", "AUT");
@@ -141,15 +141,17 @@ public sealed class StatisticsServiceTests : IAsyncLifetime
         p.Authors.BooksByCountry.Single(c => c.Iso == "AUT").BookCount.ShouldBe(2);
         p.Authors.BooksByCountry.Single(c => c.Iso == "AUT").AuthorCount.ShouldBe(2);
         p.Authors.BooksByCountry.Single(c => c.Iso == "CZE").BookCount.ShouldBe(2);
+        // The "Obras" twin shares the author geography: the stored DEU/AUT work origins do not take part.
         p.Origins.ExploredCountries.ShouldBe(2);
-        p.Origins.BooksByCountry.Single(c => c.Iso == "DEU").BookCount.ShouldBe(2);
-        p.Origins.BooksByCountry.Single(c => c.Iso == "AUT").BookCount.ShouldBe(1);
-        // Union AUT, CZE, DEU: AUT is in both maps but counted once.
-        p.DistinctCountries.ShouldBe(3);
-        d.DistinctCountries.ShouldBe(3);
+        p.Origins.BooksByCountry.Select(c => c.Iso).ShouldBe(p.Authors.BooksByCountry.Select(c => c.Iso));
+        p.Origins.BooksByCountry.ShouldNotContain(c => c.Iso == "DEU");
+        // Union of the two views = AUT, CZE, each counted once.
+        p.DistinctCountries.ShouldBe(2);
+        d.DistinctCountries.ShouldBe(2);
+        d.CountriesByOrigins.ShouldBe(d.CountriesByAuthors);
         d.TotalAuthors.ShouldBe(2);
         d.TotalReadBooks.ShouldBe(2);
-        p.Progress.ExploredCountries.ShouldBe(3);
+        p.Progress.ExploredCountries.ShouldBe(2);
     }
 
     [Fact]
@@ -171,7 +173,7 @@ public sealed class StatisticsServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Continents_list_excludes_antarctica_keeps_zeros_and_uses_the_union()
+    public async Task Continents_list_excludes_antarctica_and_keeps_zeros()
     {
         var machado = AddAuthor("Machado", "BRA");
         Shelve(AddBook("A", [machado], "FRA", "BRA"), ReadingStatus.Read, D(2025, 1, 1));
@@ -183,10 +185,10 @@ public sealed class StatisticsServiceTests : IAsyncLifetime
         p.Continents.Select(c => c.Continent).ShouldBe(
             [Continent.Africa, Continent.Asia, Continent.Europe, Continent.NorthAmerica, Continent.SouthAmerica, Continent.Oceania]);
         p.Continents.Single(c => c.Continent == Continent.SouthAmerica).ExploredCountries.ShouldBe(1);
-        p.Continents.Single(c => c.Continent == Continent.Europe).ExploredCountries.ShouldBe(1);
+        p.Continents.Single(c => c.Continent == Continent.Europe).ExploredCountries.ShouldBe(0); // FRA is only a stored work origin
         p.Continents.Single(c => c.Continent == Continent.Africa).ExploredCountries.ShouldBe(0);
         p.Continents.Sum(c => c.TotalCountries).ShouldBe(245); // 250 minus the 5 Antarctica-continent entries
-        d.ContinentsExplored.ShouldBe(2);
+        d.ContinentsExplored.ShouldBe(1);
     }
 
     [Fact]
@@ -206,8 +208,8 @@ public sealed class StatisticsServiceTests : IAsyncLifetime
         t.Select(x => x.CumulativeBooks).ShouldBe([2, 2, 3, 3, 3]);
         t.Select(x => x.CumulativeCountriesAuthors).ShouldBe([1, 1, 2, 2, 2]);
         t.Select(x => x.CumulativeCountriesOrigins).ShouldBe([1, 1, 2, 2, 2]);
-        // AUT, DEU, then BRA (author and origin) -> 3 distinct.
-        t.Select(x => x.CumulativeDistinctCountries).ShouldBe([2, 2, 3, 3, 3]);
+        // AUT, then BRA -> 2 distinct (the stored work origin DEU never counts).
+        t.Select(x => x.CumulativeDistinctCountries).ShouldBe([1, 1, 2, 2, 2]);
     }
 
     [Fact]
@@ -253,7 +255,7 @@ public sealed class StatisticsServiceTests : IAsyncLifetime
         var topAuthors = d.TopCountries.Where(t => t.MapType == MapType.Authors).ToList();
         topAuthors.Select(t => t.Iso).ShouldBe(["BRA", "ARG", "CHL", "COL", "PER"]);
         topAuthors.Select(t => t.BookCount).ShouldBe([7, 6, 5, 4, 3]);
-        d.TopCountries.Count(t => t.MapType == MapType.Origins).ShouldBe(5);
+        d.TopCountries.ShouldAllBe(t => t.MapType == MapType.Authors); // one geography: no repeated "Obras" list
         var passports = await Stats().GetPassportsAsync(default);
         passports.Authors.BooksByCountry.Select(c => c.BookCount).ShouldBe(passports.Authors.BooksByCountry.Select(c => c.BookCount).OrderByDescending(x => x));
         passports.Authors.TopCountry!.Iso.ShouldBe("BRA");

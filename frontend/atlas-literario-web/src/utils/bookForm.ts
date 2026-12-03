@@ -16,7 +16,6 @@ export interface BookDraft {
   genres: string
   description: string
   coverUrl: string
-  originCountryIsos: string[]
 }
 
 export type BookField =
@@ -37,7 +36,6 @@ export function emptyBookDraft(): BookDraft {
     genres: '',
     description: '',
     coverUrl: '',
-    originCountryIsos: [],
   }
 }
 
@@ -56,7 +54,6 @@ export function draftFromBook(book: BookDetailsDto): BookDraft {
     genres: book.genres.join(', '),
     description: book.description ?? '',
     coverUrl: book.coverUrl ?? '',
-    originCountryIsos: book.originCountries.map((o) => o.countryIso),
   }
 }
 
@@ -83,11 +80,8 @@ export function validateBook(draft: BookDraft, currentYear = new Date().getFullY
   return errors
 }
 
-/**
- * Converte para `CreateBookRequest`. `includeOrigins=false` omite `originCountryIsos`
- * (edição bibliográfica não deve tocar nas origens; essas têm endpoint próprio).
- */
-export function toCreateBookRequest(draft: BookDraft, includeOrigins: boolean): CreateBookRequest {
+/** Converte para `CreateBookRequest`. A origem da obra não faz mais parte do formulário (o país vem do autor). */
+export function toCreateBookRequest(draft: BookDraft): CreateBookRequest {
   const text = (value: string) => value.trim() || null
   const request: CreateBookRequest = {
     title: draft.title.trim(),
@@ -120,7 +114,6 @@ export function toCreateBookRequest(draft: BookDraft, includeOrigins: boolean): 
   })
   // Só envia `authorIds` quando houve escolha (contrato v1.10: opcional).
   if (authorIds.some(Boolean)) request.authorIds = authorIds
-  if (includeOrigins) request.originCountryIsos = [...draft.originCountryIsos]
   return request
 }
 

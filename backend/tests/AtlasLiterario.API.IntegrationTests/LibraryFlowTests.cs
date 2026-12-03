@@ -303,8 +303,8 @@ public sealed class LibraryFlowTests(AtlasApiFactory factory) : IClassFixture<At
 
         var origins = await ReadAsync<MapDataDto>(await client.GetAsync("/api/maps/origins"), HttpStatusCode.OK);
         origins.TotalReadBooks.ShouldBe(2);
-        origins.UnknownBookCount.ShouldBe(1); // Norwegian Wood has no known origin in the fakes
-        origins.Countries.ShouldHaveSingleItem().Iso.ShouldBe("BRA");
+        origins.UnknownBookCount.ShouldBe(0);
+        origins.Countries.Select(c => c.Iso).ShouldBe(["BRA", "JPN"], ignoreOrder: true); // "Obras" view: same geography as the authors
 
         // Country detail
         var detail = await ReadAsync<CountryDetailDto>(await client.GetAsync("/api/maps/authors/countries/bra"), HttpStatusCode.OK);
@@ -319,7 +319,7 @@ public sealed class LibraryFlowTests(AtlasApiFactory factory) : IClassFixture<At
         book.FinishedDate.ShouldBe(new DateOnly(2025, 2, 1));
 
         // Valid country without books -> 200 empty; unknown ISO -> 400; unknown map type -> 404.
-        var empty = await ReadAsync<CountryDetailDto>(await client.GetAsync("/api/maps/origins/countries/JPN"), HttpStatusCode.OK);
+        var empty = await ReadAsync<CountryDetailDto>(await client.GetAsync("/api/maps/origins/countries/ARG"), HttpStatusCode.OK);
         empty.BookCount.ShouldBe(0);
         empty.Books.ShouldBeEmpty();
         var unknown = await client.GetAsync("/api/maps/authors/countries/ZZZ");
@@ -334,8 +334,8 @@ public sealed class LibraryFlowTests(AtlasApiFactory factory) : IClassFixture<At
         authors.TotalReadBooks.ShouldBe(1);
         authors.Countries.ShouldHaveSingleItem().Iso.ShouldBe("JPN");
         origins = await ReadAsync<MapDataDto>(await client.GetAsync("/api/maps/origins"), HttpStatusCode.OK);
-        origins.Countries.ShouldBeEmpty();
-        origins.UnknownBookCount.ShouldBe(1);
+        origins.Countries.ShouldHaveSingleItem().Iso.ShouldBe("JPN");
+        origins.UnknownBookCount.ShouldBe(0);
         (await ReadAsync<CountryDetailDto>(await client.GetAsync("/api/maps/authors/countries/BRA"), HttpStatusCode.OK))
             .Books.ShouldBeEmpty();
 

@@ -136,35 +136,52 @@ describe('computeMapData — autores', () => {
   })
 })
 
-describe('computeMapData — origens', () => {
-  it('é independente das nacionalidades dos autores', () => {
+describe('computeMapData — aba Obras (mesma geografia do autor)', () => {
+  it('ignora a origem registrada na obra: o país vem da nacionalidade do autor', () => {
     const items = [libraryItem({ authors: [author('x', 'BRA')], origins: ['PRT'] })]
-    expect(computeMapData(items, 'Origins', countries).countries.map((c) => c.iso)).toEqual(['PRT'])
+    expect(computeMapData(items, 'Origins', countries).countries.map((c) => c.iso)).toEqual(['BRA'])
     expect(computeMapData(items, 'Authors', countries).countries.map((c) => c.iso)).toEqual(['BRA'])
   })
 
-  it('origem ausente é desconhecida (não usa a nacionalidade do autor como substituto)', () => {
-    const items = [libraryItem({ authors: [author('kafka', 'AUT')], origins: [] })]
+  it('autor sem nacionalidade conhecida é desconhecido, mesmo com origem registrada na obra', () => {
+    const items = [libraryItem({ authors: [author('kafka')], origins: ['PRT'] })]
     const map = computeMapData(items, 'Origins', countries)
     expect(map.unknownBookCount).toBe(1)
     expect(map.countries).toEqual([])
     expect(map.maxBookCount).toBe(0)
+    expect(map.maxAuthorCount).toBe(0)
   })
 
-  it('authorCount informa os autores distintos dos livros do país', () => {
+  it('um autor com 7 livros: 1 autor e 7 livros no país dele', () => {
+    const machado = author('machado', 'BRA')
+    const items = Array.from({ length: 7 }, () => libraryItem({ authors: [machado] }))
+    for (const type of ['Authors', 'Origins'] as const) {
+      const map = computeMapData(items, type, countries)
+      expect(map.countries[0]).toMatchObject({ iso: 'BRA', bookCount: 7, authorCount: 1 })
+      expect(map.maxBookCount).toBe(7)
+      expect(map.maxAuthorCount).toBe(1)
+    }
+  })
+
+  it('authorCount e maxAuthorCount contam os autores distintos de cada país', () => {
     const items = [
-      libraryItem({ authors: [author('a', 'GBR'), author('b', 'USA')], origins: ['GBR'] }),
+      libraryItem({ authors: [author('a', 'GBR'), author('b', 'GBR'), author('c', 'USA')] }),
     ]
-    expect(computeMapData(items, 'Origins', countries).countries[0]).toMatchObject({
-      iso: 'GBR',
+    const map = computeMapData(items, 'Origins', countries)
+    expect(map.countries.find((c) => c.iso === 'GBR')).toMatchObject({
       bookCount: 1,
       authorCount: 2,
     })
+    expect(map.countries.find((c) => c.iso === 'USA')).toMatchObject({
+      bookCount: 1,
+      authorCount: 1,
+    })
+    expect(map.maxAuthorCount).toBe(2)
   })
 })
 
 describe('indicadores', () => {
-  it('países distintos = união dos dois mapas, cada país contado uma vez', () => {
+  it('países distintos: cada país contado uma vez (as duas abas têm a mesma geografia)', () => {
     const items = [
       libraryItem({ authors: [author('a', 'BRA')], origins: ['BRA'] }),
       libraryItem({ authors: [author('b', 'AUT', 'CZE')], origins: ['AUT'] }),
@@ -173,7 +190,7 @@ describe('indicadores', () => {
     const dashboard = computeDashboard(items, countries, 250)
 
     expect(dashboard.countriesByAuthors).toBe(4) // BRA AUT CZE JPN
-    expect(dashboard.countriesByOrigins).toBe(2) // BRA AUT
+    expect(dashboard.countriesByOrigins).toBe(4) // igual: a origem da obra não conta mais
     expect(dashboard.distinctCountries).toBe(4)
     expect(dashboard.continentsExplored).toBe(3) // América do Sul, Europa, Ásia
     expect(dashboard.passportProgress).toEqual({
@@ -185,9 +202,9 @@ describe('indicadores', () => {
 
   it('detalhe do país lista livros por finishedDate desc', () => {
     const items = [
-      libraryItem({ origins: ['BRA'], finishedDate: '2025-01-10' }),
-      libraryItem({ origins: ['BRA'], finishedDate: '2025-05-01' }),
-      libraryItem({ origins: ['BRA'], status: 'Reading' }),
+      libraryItem({ authors: [author('x', 'BRA')], finishedDate: '2025-01-10' }),
+      libraryItem({ authors: [author('x', 'BRA')], finishedDate: '2025-05-01' }),
+      libraryItem({ authors: [author('x', 'BRA')], status: 'Reading' }),
     ]
     const detail = computeCountryDetail(items, 'Origins', 'BRA', countries)
     expect(detail.bookCount).toBe(2)
@@ -206,13 +223,17 @@ describe('indicadores', () => {
       booksFinished: 1,
       cumulativeBooks: 2,
       cumulativeCountriesAuthors: 1,
-      cumulativeCountriesOrigins: 2,
-      cumulativeDistinctCountries: 2,
+      cumulativeCountriesOrigins: 1,
+      cumulativeDistinctCountries: 1,
     })
   })
 
   it('passaportes listam todos os continentes exceto Antártida', () => {
-    const passports = computePassports([libraryItem({ origins: ['NGA'] })], countries, 250)
+    const passports = computePassports(
+      [libraryItem({ authors: [author('n', 'NGA')] })],
+      countries,
+      250,
+    )
     expect(passports.continents).toHaveLength(6)
     expect(passports.continents.find((c) => c.continent === 'Africa')?.exploredCountries).toBe(1)
     expect(passports.continents.some((c) => c.continent === 'Antarctica')).toBe(false)
@@ -279,7 +300,7 @@ describe('mapas por status (visualização)', () => {
 })
 
 describe('computeCountryDetail — autores (contrato v1.10)', () => {
-  it('autor com duas cidadanias aparece nos dois países; origens devolve authors = []', () => {
+  it('autor com duas cidadanias aparece nos dois países; a aba Obras traz os mesmos autores', () => {
     const llosa = author('llosa', 'PER', 'ESP')
     const items = [libraryItem({ authors: [llosa], origins: ['PER'] })]
     for (const iso of ['PER', 'ESP']) {
@@ -297,7 +318,9 @@ describe('computeCountryDetail — autores (contrato v1.10)', () => {
       expect(detail.authorCount).toBe(detail.authors.length)
     }
     const origins = computeCountryDetail(items, 'Origins', 'PER', countries)
-    expect(origins.authors).toEqual([])
+    expect(origins.authors).toEqual(
+      computeCountryDetail(items, 'Authors', 'PER', countries).authors,
+    )
     expect(origins.books).toHaveLength(1)
   })
 

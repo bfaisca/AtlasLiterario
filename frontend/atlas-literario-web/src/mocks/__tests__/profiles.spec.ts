@@ -160,7 +160,7 @@ describe('mock: perfis públicos e seguidores (contrato v1.12)', () => {
       expect(colombia.authors.length).toBeGreaterThan(0)
       expect(colombia.authors[0]!.books[0]).not.toHaveProperty('libraryItemId')
       const origins = await api.profiles.countryDetail('marina_lima', 'Origins', 'COL')
-      expect(origins.authors).toEqual([])
+      expect(origins.authors).toEqual(colombia.authors) // mesma geografia nas duas abas
     })
 
     it('ISO desconhecido → 400 country.unknown_iso', async () => {

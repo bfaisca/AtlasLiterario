@@ -4,6 +4,8 @@ export interface MapCountryDatum {
   name: string
   bookCount: number
   authorCount?: number
+  /** Valor que define a cor do país (quem chama escolhe a métrica); padrão: `bookCount`. */
+  value?: number
 }
 
 export interface CountryHoverEvent {

@@ -60,8 +60,7 @@ internal static class UserMapReader
         IAppDbContext db, Guid userId, MapType mapType, MapStatusFilter filter, CancellationToken ct)
     {
         var input = await MapInputLoader.LoadAsync(
-            db, userId, filter, includeAuthors: mapType == MapType.Authors, includeOrigins: mapType == MapType.Origins,
-            includeAuthorNames: mapType == MapType.Authors, ct);
+            db, userId, filter, includeAuthorNames: false, ct);
         return MapAggregator.Build(mapType, input, filter);
     }
 
@@ -79,8 +78,7 @@ internal static class UserMapReader
                 new Dictionary<string, string[]> { ["iso"] = [$"ISO 3166-1 alpha-3 desconhecido: {iso}"] });
 
         var input = await MapInputLoader.LoadAsync(
-            db, userId, filter, includeAuthors: mapType == MapType.Authors, includeOrigins: mapType == MapType.Origins,
-            includeAuthorNames: mapType == MapType.Authors, ct);
+            db, userId, filter, includeAuthorNames: true, ct);
         var bookIds = MapAggregator.GetBookIdsForCountry(mapType, input, country.Iso, filter);
         var datum = MapAggregator.Build(mapType, input, filter).Countries.FirstOrDefault(c => c.Iso == country.Iso);
 

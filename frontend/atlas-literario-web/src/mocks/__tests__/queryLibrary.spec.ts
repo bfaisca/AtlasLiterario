@@ -7,20 +7,17 @@ const titles = (query: Parameters<typeof queryLibrary>[1]) =>
   queryLibrary(library, { ...query, pageSize: 100 }).items.map((i) => i.book.title)
 
 describe('mock de GET /library?geoMissing=', () => {
-  it('any / origin / author / both seguem o contrato', () => {
-    const any = titles({ geoMissing: 'any' })
-    const origin = titles({ geoMissing: 'origin' })
+  it('olha só o país do autor (a origem da obra não é mais oferecida)', () => {
     const author = titles({ geoMissing: 'author' })
-    const both = titles({ geoMissing: 'both' })
-    expect(origin).toEqual(expect.arrayContaining(['O Processo', 'Ensaio sobre a Lucidez']))
-    expect(author).toEqual(expect.arrayContaining(['Cartas de um Farol (demo)']))
-    expect(both).toEqual(['As Mil e Uma Noites'])
-    expect(new Set(any)).toEqual(new Set([...origin, ...author]))
-    expect(titles({})).not.toHaveLength(any.length)
+    expect(author).toEqual(
+      expect.arrayContaining(['Cartas de um Farol (demo)', 'As Mil e Uma Noites']),
+    )
+    expect(author).not.toContain('O Processo') // Kafka tem nacionalidade; a obra sem origem não importa
+    expect(titles({})).not.toHaveLength(author.length)
   })
 
   it('combina com os demais filtros (E)', () => {
-    expect(titles({ geoMissing: 'any', status: ['Reading'] })).toEqual([])
-    expect(titles({ geoMissing: 'origin', q: 'lucidez' })).toEqual(['Ensaio sobre a Lucidez'])
+    expect(titles({ geoMissing: 'author', status: ['Reading'] })).toEqual([])
+    expect(titles({ geoMissing: 'author', q: 'mil e uma' })).toEqual(['As Mil e Uma Noites'])
   })
 })

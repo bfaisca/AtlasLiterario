@@ -36,6 +36,7 @@ setWorkerUrl(workerUrl)
 const props = withDefaults(
   defineProps<{
     data: readonly MapCountryDatum[]
+    /** Máximo da métrica que define a cor (`value`, ou `bookCount` quando não há `value`). */
     maxBookCount: number
     selectedIso?: string | null
     interactive?: boolean
@@ -176,7 +177,10 @@ function applyData() {
   const target = new Map(
     props.data.map((d) => [
       d.iso,
-      { color: colorForCount(d.bookCount, props.maxBookCount), count: d.bookCount },
+      {
+        color: colorForCount(d.value ?? d.bookCount, props.maxBookCount),
+        count: d.value ?? d.bookCount,
+      },
     ]),
   )
   const from = new Map(painted)

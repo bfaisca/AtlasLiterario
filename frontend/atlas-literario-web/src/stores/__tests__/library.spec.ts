@@ -92,23 +92,23 @@ describe('filtros da biblioteca', () => {
 
 describe('filtro de dados geográficos', () => {
   it('vai para a query da API e da URL só quando definido', () => {
-    const filters = { ...defaultFilters(), geoMissing: 'origin' as const }
-    expect(filtersToQueryParams(filters, 1, 24).geoMissing).toBe('origin')
+    const filters = { ...defaultFilters(), geoMissing: 'author' as const }
+    expect(filtersToQueryParams(filters, 1, 24).geoMissing).toBe('author')
     expect(filtersToQueryParams(defaultFilters(), 1, 24)).not.toHaveProperty('geoMissing')
-    expect(filtersToRouteQuery(filters)).toEqual({ geoMissing: 'origin' })
+    expect(filtersToRouteQuery(filters)).toEqual({ geoMissing: 'author' })
     expect(filtersToRouteQuery(defaultFilters())).not.toHaveProperty('geoMissing')
   })
 
-  it('URL ↔ filtro: aceita os quatro valores e ignora inválidos', () => {
-    for (const value of ['any', 'origin', 'author', 'both'] as const) {
-      expect(filtersFromRouteQuery({ geoMissing: value }).geoMissing).toBe(value)
+  it('URL ↔ filtro: aceita só "author" e ignora o resto (inclusive os valores de origem aposentados)', () => {
+    expect(filtersFromRouteQuery({ geoMissing: 'author' }).geoMissing).toBe('author')
+    for (const value of ['any', 'origin', 'both', 'nope']) {
+      expect(filtersFromRouteQuery({ geoMissing: value }).geoMissing).toBeNull()
     }
-    expect(filtersFromRouteQuery({ geoMissing: 'nope' }).geoMissing).toBeNull()
     expect(filtersFromRouteQuery({}).geoMissing).toBeNull()
   })
 
   it('conta como filtro ativo', () => {
-    expect(hasActiveFilters({ ...defaultFilters(), geoMissing: 'any' })).toBe(true)
+    expect(hasActiveFilters({ ...defaultFilters(), geoMissing: 'author' })).toBe(true)
     expect(hasActiveFilters(defaultFilters())).toBe(false)
   })
 })
@@ -146,9 +146,9 @@ describe('library store', () => {
     expect(store.page).toBe(2)
 
     libraryApi.list.mockResolvedValue(page(['x'], 1, 1))
-    await store.setFilters({ ...defaultFilters(), geoMissing: 'both' })
+    await store.setFilters({ ...defaultFilters(), geoMissing: 'author' })
     expect(libraryApi.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ geoMissing: 'both', page: 1 }),
+      expect.objectContaining({ geoMissing: 'author', page: 1 }),
     )
     expect(store.page).toBe(1)
     expect(store.items.map((i) => i.id)).toEqual(['x'])

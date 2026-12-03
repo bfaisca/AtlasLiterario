@@ -276,25 +276,28 @@ public sealed class GeoPermissionTests(AtlasApiFactory factory) : IClassFixture<
     // ------------------------------------------------------------------ maps follow moderator edits
 
     [Fact]
-    public async Task Maps_are_recalculated_after_a_moderator_edit()
+    public async Task Maps_are_recalculated_after_a_moderator_edit_of_the_author_and_ignore_the_work_origin()
     {
         var ana = await NewUserAsync();
         var book = await CreateBookAsync(ana, origins: ["BRA"]);
         var item = await AddAsync(ana, book.Id);
         await ReadAsync<LibraryItemDto>(await ana.Client.PutAsJsonAsync($"/api/library/{item.Id}", new { status = "Read" }, Json), HttpStatusCode.OK);
-        (await ReadAsync<MapDataDto>(await ana.Client.GetAsync("/api/maps/origins"), HttpStatusCode.OK))
-            .Countries.ShouldHaveSingleItem().Iso.ShouldBe("BRA");
+        var before = await ReadAsync<MapDataDto>(await ana.Client.GetAsync("/api/maps/origins"), HttpStatusCode.OK);
+        before.Countries.Select(c => c.Iso).ShouldNotContain("BRA"); // the work origin BRA is stored but never counts
 
         var mod = await NewUserAsync();
         await SetRoleAsync(mod, UserRole.Moderator);
         (await PutOrigins(mod, book.Id, "PRT", "AGO")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var afterOrigin = await ReadAsync<MapDataDto>(await ana.Client.GetAsync("/api/maps/origins"), HttpStatusCode.OK);
+        afterOrigin.Countries.ShouldBe(before.Countries);
+
         var authorMod = await PutCitizenship(mod, book.Authors.Single().Id, "PRT");
         authorMod.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var origins = await ReadAsync<MapDataDto>(await ana.Client.GetAsync("/api/maps/origins"), HttpStatusCode.OK);
-        origins.Countries.Select(c => c.Iso).ShouldBe(["AGO", "PRT"], ignoreOrder: true);
         var authors = await ReadAsync<MapDataDto>(await ana.Client.GetAsync("/api/maps/authors"), HttpStatusCode.OK);
         authors.Countries.ShouldHaveSingleItem().Iso.ShouldBe("PRT");
+        origins.Countries.ShouldHaveSingleItem().Iso.ShouldBe("PRT");
     }
 
     private static string ClaimOf(string jwt, string claim)

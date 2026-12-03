@@ -351,9 +351,12 @@ public sealed class ProfilesEndpointTests(AtlasApiFactory factory) : IClassFixtu
         jpn["bookCount"]!.GetValue<int>().ShouldBe(0);
         jpn["books"]!.AsArray().Count.ShouldBe(0);
 
-        var origins = JsonNode.Parse(await viewer.Client.GetStringAsync($"/api/profiles/{owner.Handle}/maps/origins/countries/PRT"))!;
-        origins["authors"]!.AsArray().Count.ShouldBe(0);
+        // "Obras" view: same geography (the author's country), so the stored PRT work origin shows nothing.
+        var origins = JsonNode.Parse(await viewer.Client.GetStringAsync($"/api/profiles/{owner.Handle}/maps/origins/countries/BRA"))!;
+        origins["authors"]!.AsArray().Count.ShouldBe(1);
         origins["books"]!.AsArray().Count.ShouldBe(1);
+        var prt = JsonNode.Parse(await viewer.Client.GetStringAsync($"/api/profiles/{owner.Handle}/maps/origins/countries/PRT"))!;
+        prt["books"]!.AsArray().Count.ShouldBe(0);
     }
 
     [Fact]

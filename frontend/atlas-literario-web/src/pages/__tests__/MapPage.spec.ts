@@ -38,6 +38,7 @@ const authors: MapDataDto = {
   totalReadBooks: 5,
   exploredCountries: 2,
   maxBookCount: 3,
+  maxAuthorCount: 3,
   unknownBookCount: 2,
   countries: [country('FRA', 'França', 3), country('BRA', 'Brasil', 2)],
 }
@@ -47,6 +48,7 @@ const origins: MapDataDto = {
   totalReadBooks: 5,
   exploredCountries: 1,
   maxBookCount: 2,
+  maxAuthorCount: 2,
   unknownBookCount: 0,
   countries: [country('BRA', 'Brasil', 2)],
 }
@@ -215,6 +217,7 @@ describe('MapPage (URL e seleção)', () => {
       exploredCountries: 0,
       countries: [],
       maxBookCount: 0,
+      maxAuthorCount: 0,
       unknownBookCount: 0,
     })
     const { wrapper } = await setup('/map/authors')
@@ -334,8 +337,8 @@ describe('MapPage (URL e seleção)', () => {
       const { wrapper } = await setup('/map/origins?status=Abandoned')
       const note = wrapper.find('[role="note"]')
       expect(note.text()).toContain('2 livros abandonados')
-      expect(note.text()).toContain('de obra sem origem conhecida')
-      expect(note.find('a').attributes('href')).toBe('/library?status=Abandoned&geoMissing=origin')
+      expect(note.text()).toContain('de autor sem nacionalidade conhecida')
+      expect(note.find('a').attributes('href')).toBe('/library?status=Abandoned&geoMissing=author')
     })
   })
 })

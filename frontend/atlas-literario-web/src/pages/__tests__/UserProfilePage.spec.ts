@@ -65,6 +65,7 @@ const mapFor = (mapType: MapType): MapDataDto => ({
   totalReadBooks: 7,
   exploredCountries: 1,
   maxBookCount: 1,
+  maxAuthorCount: 1,
   unknownBookCount: 0,
   countries: [country('COL', 'Colômbia')],
 })
@@ -180,7 +181,7 @@ describe('UserProfilePage', () => {
       expect(wrapper.find('[data-testid="count-following"]').text()).toBe('3')
       expect(wrapper.find('dl').text()).toContain('Livros lidos')
       expect(wrapper.find('dl').text()).toContain('7')
-      expect(wrapper.find('dl').text()).toContain('Países · autores')
+      expect(wrapper.find('dl').text()).toContain('Países explorados')
     })
 
     it('quem já me segue tem o botão "Seguir de volta"; seguir é otimista e confirma', async () => {

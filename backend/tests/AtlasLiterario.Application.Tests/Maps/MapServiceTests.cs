@@ -123,18 +123,22 @@ public sealed class MapServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Origins_map_counts_only_origin_relations()
+    public async Task Origins_view_ignores_the_stored_work_origin_and_uses_the_author_citizenship()
     {
+        // The seeded books still carry ARG/DEU/JPN origin relations (kept in the database); they must not show up.
         SeedPromptExample();
         await _db.SaveChangesAsync();
 
         var map = await Maps().GetMapAsync(MapType.Origins, null, default);
 
+        map.MapType.ShouldBe(MapType.Origins);
         map.TotalReadBooks.ShouldBe(4);
-        map.ExploredCountries.ShouldBe(3);
+        map.ExploredCountries.ShouldBe(4);
         map.Countries.ToDictionary(c => c.Iso, c => c.BookCount).ShouldBe(
-            new Dictionary<string, int> { ["ARG"] = 1, ["DEU"] = 2, ["JPN"] = 1 }, ignoreOrder: true);
+            new Dictionary<string, int> { ["COL"] = 1, ["AUT"] = 2, ["CZE"] = 2, ["JPN"] = 1 }, ignoreOrder: true);
         map.MaxBookCount.ShouldBe(2);
+        map.MaxAuthorCount.ShouldBe(1);
+        map.Countries.ShouldBe((await Maps().GetMapAsync(MapType.Authors, null, default)).Countries);
     }
 
     [Fact]
@@ -221,19 +225,19 @@ public sealed class MapServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Manual_origin_correction_changes_the_origins_map()
+    public async Task Manual_origin_correction_no_longer_changes_the_maps()
     {
         var (cien, _, _, _) = SeedPromptExample();
         await _db.SaveChangesAsync();
-        (await Maps().GetMapAsync(MapType.Origins, null, default)).Countries.Select(c => c.Iso).ShouldContain("ARG");
+        var before = await Maps().GetMapAsync(MapType.Origins, null, default);
 
         var books = new BookService(_db, _user, null!, _clock);
-        await AsModeratorAsync(() => books.UpdateOriginCountriesAsync(cien.Id, new UpdateOriginCountriesRequest(["COL"]), default));
+        await AsModeratorAsync(() => books.UpdateOriginCountriesAsync(cien.Id, new UpdateOriginCountriesRequest(["BRA"]), default));
         _db.ChangeTracker.Clear();
 
-        var map = await Maps().GetMapAsync(MapType.Origins, null, default);
-        map.Countries.Select(c => c.Iso).ShouldNotContain("ARG");
-        map.Countries.Single(c => c.Iso == "COL").BookCount.ShouldBe(1);
+        var after = await Maps().GetMapAsync(MapType.Origins, null, default);
+        after.Countries.ShouldBe(before.Countries);
+        after.Countries.Select(c => c.Iso).ShouldNotContain("BRA");
     }
 
     [Fact]
@@ -294,7 +298,7 @@ public sealed class MapServiceTests : IAsyncLifetime
         detail.Books[0].FinishedDate.ShouldBe(new DateOnly(2025, 3, 1));
         detail.Books[0].LibraryItemId.ShouldNotBe(Guid.Empty);
 
-        var origin = await Maps().GetCountryDetailAsync(MapType.Origins, "DEU", null, default);
+        var origin = await Maps().GetCountryDetailAsync(MapType.Origins, "AUT", null, default);
         origin.BookCount.ShouldBe(2);
         origin.Books.Count.ShouldBe(2);
     }
@@ -404,18 +408,18 @@ public sealed class MapServiceTests : IAsyncLifetime
 
         var abandoned = await Maps().GetMapAsync(MapType.Origins, "Abandoned", default);
         abandoned.TotalReadBooks.ShouldBe(1);
-        abandoned.Countries.ShouldBeEmpty();
-        abandoned.UnknownBookCount.ShouldBe(1);
-        abandoned.ExploredCountries.ShouldBe(0);
-        abandoned.MaxBookCount.ShouldBe(0);
+        abandoned.Countries.Select(c => c.Iso).ShouldBe(["JPN"]);
+        abandoned.UnknownBookCount.ShouldBe(0);
+        abandoned.ExploredCountries.ShouldBe(1);
+        abandoned.MaxBookCount.ShouldBe(1);
 
         var all = await Maps().GetMapAsync(MapType.Origins, "All", default);
         all.TotalReadBooks.ShouldBe(4);
-        all.UnknownBookCount.ShouldBe(1);
+        all.UnknownBookCount.ShouldBe(0);
         all.Countries.ToDictionary(c => c.Iso, c => c.BookCount).ShouldBe(
-            new Dictionary<string, int> { ["ARG"] = 1, ["DEU"] = 2 }, ignoreOrder: true);
+            new Dictionary<string, int> { ["COL"] = 1, ["AUT"] = 2, ["CZE"] = 2, ["JPN"] = 1 }, ignoreOrder: true);
         all.MaxBookCount.ShouldBe(2);
-        all.ExploredCountries.ShouldBe(2);
+        all.ExploredCountries.ShouldBe(4);
     }
 
     [Fact]
@@ -423,14 +427,14 @@ public sealed class MapServiceTests : IAsyncLifetime
     {
         await SeedAllStatusesAsync();
 
-        (await Maps().GetCountryDetailAsync(MapType.Origins, "DEU", null, default)).BookCount.ShouldBe(0);
+        (await Maps().GetCountryDetailAsync(MapType.Origins, "AUT", null, default)).BookCount.ShouldBe(0);
 
-        var all = await Maps().GetCountryDetailAsync(MapType.Origins, "DEU", "All", default);
+        var all = await Maps().GetCountryDetailAsync(MapType.Origins, "AUT", "All", default);
         all.Status.ShouldBe("All");
         all.BookCount.ShouldBe(2);
         all.Books.Select(b => b.Title).ShouldBe(["A Metamorfose", "O Processo"], ignoreOrder: true);
 
-        var reading = await Maps().GetCountryDetailAsync(MapType.Origins, "deu", "Reading", default);
+        var reading = await Maps().GetCountryDetailAsync(MapType.Origins, "aut", "Reading", default);
         reading.Status.ShouldBe("Reading");
         reading.Books.ShouldHaveSingleItem().Title.ShouldBe("O Processo");
 
@@ -494,15 +498,15 @@ public sealed class MapServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Country_detail_authors_is_empty_on_the_origins_map()
+    public async Task Country_detail_authors_is_the_same_on_the_origins_view()
     {
         SeedPromptExample();
         await _db.SaveChangesAsync();
 
-        var origin = await Maps().GetCountryDetailAsync(MapType.Origins, "DEU", null, default);
+        var origin = await Maps().GetCountryDetailAsync(MapType.Origins, "AUT", null, default);
 
         origin.BookCount.ShouldBe(2);
-        origin.Authors.ShouldBeEmpty();
+        origin.Authors.ShouldHaveSingleItem().Name.ShouldBe("Franz Kafka");
     }
 
     [Fact]
@@ -555,11 +559,15 @@ public sealed class MapServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Origins_panel_has_no_author_cards()
+    public async Task Origins_panel_has_the_same_author_cards_as_the_authors_panel()
     {
         SeedPromptExample();
         await _db.SaveChangesAsync();
 
-        (await Maps().GetCountryDetailAsync(MapType.Origins, "DEU", null, default)).Authors.ShouldBeEmpty();
+        var authors = (await Maps().GetCountryDetailAsync(MapType.Authors, "AUT", null, default)).Authors;
+        var origins = (await Maps().GetCountryDetailAsync(MapType.Origins, "AUT", null, default)).Authors;
+
+        origins.Select(a => a.AuthorId).ShouldBe(authors.Select(a => a.AuthorId));
+        origins.ShouldAllBe(a => a.Books.Count > 0);
     }
 }

@@ -14,9 +14,6 @@ public sealed record BookAuthorRow(Guid BookId, Guid AuthorId);
 /// <summary>Author → citizenship country (only Citizenship relations belong here).</summary>
 public sealed record AuthorCitizenshipRow(Guid AuthorId, MapCountry Country);
 
-/// <summary>Book → literary country of origin.</summary>
-public sealed record BookOriginRow(Guid BookId, MapCountry Country);
-
 /// <summary>Author display name and its normalized (lower-case, accent-free) form used for ordering.</summary>
 public sealed record AuthorNameRow(Guid AuthorId, string Name, string NormalizedName);
 
@@ -25,5 +22,4 @@ public sealed record MapAggregationInput(
     IReadOnlyCollection<LibraryBookRow> LibraryBooks,
     IReadOnlyCollection<BookAuthorRow> BookAuthors,
     IReadOnlyCollection<AuthorCitizenshipRow> AuthorCitizenships,
-    IReadOnlyCollection<BookOriginRow> BookOrigins,
     IReadOnlyCollection<AuthorNameRow>? AuthorNames = null);

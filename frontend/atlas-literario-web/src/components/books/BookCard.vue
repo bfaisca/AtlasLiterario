@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { LibraryItemDto } from '@/types/api'
 import { formatDate } from '@/utils/format'
-import { lacksAuthorCountry, lacksOriginCountry } from '@/utils/libraryGeo'
+import { lacksAuthorCountry } from '@/utils/libraryGeo'
 import StarRating from '@/components/ui/StarRating.vue'
 import BookCover from './BookCover.vue'
 import ReadingStatusBadge from './ReadingStatusBadge.vue'
@@ -11,14 +11,7 @@ const props = defineProps<{ item: LibraryItemDto }>()
 
 const authorNames = computed(() => props.item.book.authors.map((a) => a.name).join(', '))
 
-/** Países da obra para exibição; vazio = origem desconhecida (nunca "nenhuma"). */
-const originLabel = computed(() => {
-  const origins = props.item.book.originCountries
-  return origins.length ? origins.map((o) => o.countryName).join(' · ') : null
-})
-
-/** Lacunas geográficas: dado ainda não informado (desconhecido), nunca "inexistente". */
-const missingOrigin = computed(() => lacksOriginCountry(props.item))
+/** Lacuna geográfica: nacionalidade ainda não informada (desconhecida), nunca "inexistente". */
 const missingAuthorCountry = computed(() => lacksAuthorCountry(props.item))
 </script>
 
@@ -33,27 +26,13 @@ const missingAuthorCountry = computed(() => lacksAuthorCountry(props.item))
       <ReadingStatusBadge :status="item.status" />
       <h3 class="book-card__title">{{ item.book.title }}</h3>
       <p class="book-card__authors">{{ authorNames || 'Autoria desconhecida' }}</p>
-      <p v-if="originLabel" class="book-card__meta">
-        <span class="book-card__origin">{{ originLabel }}</span>
-      </p>
       <ul
-        v-if="missingOrigin || missingAuthorCountry"
+        v-if="missingAuthorCountry"
         role="list"
         class="book-card__gaps"
         aria-label="Dados geográficos ainda não informados"
       >
-        <li
-          v-if="missingOrigin"
-          class="book-card__gap"
-          title="País de origem da obra ainda não informado"
-        >
-          Obra sem país
-        </li>
-        <li
-          v-if="missingAuthorCountry"
-          class="book-card__gap"
-          title="Nacionalidade do autor ainda não informada"
-        >
+        <li class="book-card__gap" title="Nacionalidade do autor ainda não informada">
           Autor sem país
         </li>
       </ul>
@@ -102,11 +81,6 @@ const missingAuthorCountry = computed(() => lacksAuthorCountry(props.item))
 .book-card__authors {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
-}
-.book-card__meta {
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-  color: var(--color-text-faint);
 }
 .book-card__gaps {
   display: flex;

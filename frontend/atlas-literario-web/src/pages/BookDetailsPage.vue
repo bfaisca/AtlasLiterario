@@ -77,9 +77,7 @@ const hasUploadedCover = computed(() => isUploadedCoverUrl(item.value?.book.cove
 
 // Geografia
 const enriching = ref(false)
-const geoModal = ref<{ kind: 'origins' } | { kind: 'author'; author: AuthorSummaryDto } | null>(
-  null,
-)
+const geoModal = ref<{ author: AuthorSummaryDto } | null>(null)
 const geoOpen = ref(false)
 const geoSelection = ref<string[]>([])
 const savingGeo = ref(false)
@@ -237,33 +235,21 @@ function geoAction(filled: boolean): GeoAction {
   if (!filled) return 'inform'
   return auth.isModerator ? 'edit' : 'locked'
 }
-const originsAction = computed(() => geoAction(!!item.value?.book.originCountries.length))
 const hasLockedGeo = computed(
   () =>
     !!item.value &&
-    (originsAction.value === 'locked' ||
-      item.value.book.authors.some((a) => geoAction(a.nationalities.length > 0) === 'locked')),
+    item.value.book.authors.some((a) => geoAction(a.nationalities.length > 0) === 'locked'),
 )
 
-function openOrigins() {
-  if (!item.value) return
-  geoModal.value = { kind: 'origins' }
-  geoSelection.value = item.value.book.originCountries.map((o) => o.countryIso)
-  geoError.value = null
-  geoOpen.value = true
-}
-
 function openAuthor(author: AuthorSummaryDto) {
-  geoModal.value = { kind: 'author', author }
+  geoModal.value = { author }
   geoSelection.value = author.nationalities.map((n) => n.countryIso)
   geoError.value = null
   geoOpen.value = true
 }
 
 const geoTitle = computed(() =>
-  geoModal.value?.kind === 'author'
-    ? `Nacionalidades de ${geoModal.value.author.name}`
-    : 'Países de origem da obra',
+  geoModal.value ? `Nacionalidades de ${geoModal.value.author.name}` : 'Nacionalidades',
 )
 
 async function saveGeo() {
@@ -271,13 +257,9 @@ async function saveGeo() {
   savingGeo.value = true
   geoError.value = null
   try {
-    if (geoModal.value.kind === 'origins') {
-      await api.books.updateOriginCountries(item.value.book.id, { countryIsos: geoSelection.value })
-    } else {
-      await api.authors.updateCountries(geoModal.value.author.id, {
-        citizenshipIsos: geoSelection.value,
-      })
-    }
+    await api.authors.updateCountries(geoModal.value.author.id, {
+      citizenshipIsos: geoSelection.value,
+    })
     library.invalidate()
     geoOpen.value = false
     await reloadQuietly()
@@ -313,7 +295,7 @@ async function saveBook() {
   savingBook.value = true
   bookError.value = null
   try {
-    await api.books.update(item.value.book.id, toCreateBookRequest(bookDraft.value, false))
+    await api.books.update(item.value.book.id, toCreateBookRequest(bookDraft.value))
     library.invalidate()
     bookOpen.value = false
     await reloadQuietly()
@@ -461,7 +443,7 @@ async function saveBook() {
             </BaseButton>
             <p class="muted enrich__progress" role="status" aria-live="polite">
               <template v-if="enriching">
-                Buscando nacionalidade e origem da obra… isso pode levar alguns segundos
+                Buscando a nacionalidade dos autores… isso pode levar alguns segundos
               </template>
             </p>
           </div>
@@ -499,30 +481,6 @@ async function saveBook() {
             </li>
           </ul>
 
-          <h3 class="eyebrow geo-heading">Origem da obra</h3>
-          <div class="geo-row">
-            <div class="cluster geo-row__badges">
-              <GeoRelationBadge
-                v-for="o in item.book.originCountries"
-                :key="o.countryIso"
-                :relation="o"
-              />
-              <BaseBadge v-if="!item.book.originCountries.length">Desconhecida</BaseBadge>
-            </div>
-            <BaseButton
-              v-if="originsAction !== 'locked'"
-              size="sm"
-              variant="ghost"
-              :aria-label="
-                originsAction === 'inform'
-                  ? 'Informar país de origem da obra'
-                  : 'Editar países de origem da obra'
-              "
-              @click="openOrigins"
-            >
-              {{ originsAction === 'inform' ? 'Informar país' : 'Editar países' }}
-            </BaseButton>
-          </div>
           <p v-if="hasLockedGeo" class="geo-note geo-note--locked" data-testid="moderation-note">
             Somente moderadores podem alterar países já informados.
           </p>
@@ -603,20 +561,11 @@ async function saveBook() {
           <AppIcon name="info" :size="18" />
           <span>
             A correção é salva como <strong>manual e verificada</strong> e vale para o catálogo de
-            <strong>todos os leitores</strong> do Atlas.
-            <template v-if="geoModal?.kind === 'author'">
-              Informe cidadanias — não o país de nascimento ou de residência.
-            </template>
-            <template v-else>
-              Informe a origem literária da obra — não o local onde a história se passa nem o país
-              de publicação.
-            </template>
+            <strong>todos os leitores</strong> do Atlas. Informe cidadanias — não o país de
+            nascimento ou de residência.
           </span>
         </p>
-        <CountryPicker
-          v-model="geoSelection"
-          :label="geoModal?.kind === 'author' ? 'Países de cidadania' : 'Países de origem'"
-        />
+        <CountryPicker v-model="geoSelection" label="Países de cidadania" />
         <p v-if="geoError" class="form-error" role="alert">{{ geoError }}</p>
       </div>
       <template #footer>

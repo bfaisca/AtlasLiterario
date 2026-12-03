@@ -14,8 +14,6 @@ internal static class MapInputLoader
         IAppDbContext db,
         Guid userId,
         MapStatusFilter filter,
-        bool includeAuthors,
-        bool includeOrigins,
         bool includeAuthorNames,
         CancellationToken ct)
     {
@@ -35,40 +33,27 @@ internal static class MapInputLoader
             .Select(ba => new BookAuthorRow(ba.BookId, ba.AuthorId))
             .ToListAsync(ct);
 
-        IReadOnlyCollection<AuthorCitizenshipRow> citizenships = [];
-        IReadOnlyCollection<BookOriginRow> origins = [];
         IReadOnlyCollection<AuthorNameRow> authorNames = [];
 
-        if (includeAuthors)
-        {
-            citizenships = await db.AuthorCountries.AsNoTracking()
-                .Where(ac => ac.RelationshipType == AuthorCountryRelationship.Citizenship
-                    && read.Any(ub => ub.Book!.Authors.Any(ba => ba.AuthorId == ac.AuthorId)))
-                .Select(ac => new AuthorCitizenshipRow(
-                    ac.AuthorId, new MapCountry(ac.Country!.GeoJsonId, ac.Country.NamePt, ac.Country.Continent)))
-                .ToListAsync(ct);
+        // The country of a book is always the citizenship of its authors (work origin no longer takes part in the maps).
+        var citizenships = await db.AuthorCountries.AsNoTracking()
+            .Where(ac => ac.RelationshipType == AuthorCountryRelationship.Citizenship
+                && read.Any(ub => ub.Book!.Authors.Any(ba => ba.AuthorId == ac.AuthorId)))
+            .Select(ac => new AuthorCitizenshipRow(
+                ac.AuthorId, new MapCountry(ac.Country!.GeoJsonId, ac.Country.NamePt, ac.Country.Continent)))
+            .ToListAsync(ct);
 
-            if (includeAuthorNames)
-            {
-                var authorIds = citizenships.Select(c => c.AuthorId).Distinct().ToList();
-                authorNames = authorIds.Count == 0
-                    ? []
-                    : await db.Authors.AsNoTracking()
-                        .Where(a => authorIds.Contains(a.Id))
-                        .Select(a => new AuthorNameRow(a.Id, a.Name, a.NormalizedName))
-                        .ToListAsync(ct);
-            }
+        if (includeAuthorNames)
+        {
+            var authorIds = citizenships.Select(c => c.AuthorId).Distinct().ToList();
+            authorNames = authorIds.Count == 0
+                ? []
+                : await db.Authors.AsNoTracking()
+                    .Where(a => authorIds.Contains(a.Id))
+                    .Select(a => new AuthorNameRow(a.Id, a.Name, a.NormalizedName))
+                    .ToListAsync(ct);
         }
 
-        if (includeOrigins)
-        {
-            origins = await db.BookOriginCountries.AsNoTracking()
-                .Where(bo => read.Any(ub => ub.BookId == bo.BookId))
-                .Select(bo => new BookOriginRow(
-                    bo.BookId, new MapCountry(bo.Country!.GeoJsonId, bo.Country.NamePt, bo.Country.Continent)))
-                .ToListAsync(ct);
-        }
-
-        return new MapAggregationInput(libraryBooks, bookAuthors, citizenships, origins, authorNames);
+        return new MapAggregationInput(libraryBooks, bookAuthors, citizenships, authorNames);
     }
 }

@@ -33,7 +33,6 @@ import { todayIsoDate } from '@/utils/format'
 import { isValidIsbn10, isValidIsbn13, normalizeIsbn } from '@/utils/isbn'
 import { isUploadedCoverUrl } from '@/utils/bookForm'
 import { matchesGeoMissing } from '@/utils/libraryGeo'
-import { fromRouteMapType } from '@/utils/mapType'
 import {
   computeCountryDetail,
   computeDashboard,
@@ -120,8 +119,7 @@ export function queryLibrary(
     result = result.filter((i) => statuses.has(i.status))
   }
   if (query.countryIso) {
-    const mapType = fromRouteMapType(query.mapType)
-    result = result.filter((i) => countriesOfBook(i.book, mapType).has(query.countryIso!))
+    result = result.filter((i) => countriesOfBook(i.book).has(query.countryIso!))
   }
   if (query.geoMissing) {
     const geoMissing = query.geoMissing

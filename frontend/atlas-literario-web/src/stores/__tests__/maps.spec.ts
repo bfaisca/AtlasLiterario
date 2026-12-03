@@ -13,6 +13,7 @@ const mapData = (mapType: MapType, max = 3, status: MapStatusFilter = 'Read'): M
   totalReadBooks: 4,
   exploredCountries: 1,
   maxBookCount: max,
+  maxAuthorCount: max,
   unknownBookCount: 0,
   countries: [
     { iso: 'BRA', name: 'Brasil', continent: 'SouthAmerica', bookCount: max, authorCount: 1 },

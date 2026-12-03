@@ -23,7 +23,7 @@ describe('coverUrl no formulário do livro', () => {
     const internal = '/api/books/abc/cover?v=123'
     const draft = { ...valid(), coverUrl: internal }
     expect(validateBook(draft).coverUrl).toBeUndefined()
-    expect(toCreateBookRequest(draft, false).coverUrl).toBe(internal)
+    expect(toCreateBookRequest(draft).coverUrl).toBe(internal)
   })
 
   it('só /api/books/ e data:image/ (mocks) contam como capa enviada', () => {
@@ -37,32 +37,31 @@ describe('coverUrl no formulário do livro', () => {
 
 describe('authorIds no formulário do livro (contrato v1.10)', () => {
   it('sem escolha: authorIds não é enviado', () => {
-    const request = toCreateBookRequest(
-      { ...valid(), authorNames: ['A', 'B'], authorIds: [null, null] },
-      false,
-    )
+    const request = toCreateBookRequest({
+      ...valid(),
+      authorNames: ['A', 'B'],
+      authorIds: [null, null],
+    })
     expect(request.authorNames).toEqual(['A', 'B'])
     expect('authorIds' in request).toBe(false)
   })
 
   it('com escolha: ids alinhados aos nomes (null para texto livre)', () => {
-    const request = toCreateBookRequest(
-      { ...valid(), authorNames: ['A', 'B'], authorIds: [null, 'id-b'] },
-      true,
-    )
+    const request = toCreateBookRequest({
+      ...valid(),
+      authorNames: ['A', 'B'],
+      authorIds: [null, 'id-b'],
+    })
     expect(request.authorNames).toEqual(['A', 'B'])
     expect(request.authorIds).toEqual([null, 'id-b'])
   })
 
   it('descarta vazios e duplicados mantendo o alinhamento', () => {
-    const request = toCreateBookRequest(
-      {
-        ...valid(),
-        authorNames: ['  ', 'A', 'A', 'B', 'C'],
-        authorIds: ['x', 'id-a', null, 'id-a', 'id-c'],
-      },
-      false,
-    )
+    const request = toCreateBookRequest({
+      ...valid(),
+      authorNames: ['  ', 'A', 'A', 'B', 'C'],
+      authorIds: ['x', 'id-a', null, 'id-a', 'id-c'],
+    })
     expect(request.authorNames).toEqual(['A', 'C'])
     expect(request.authorIds).toEqual(['id-a', 'id-c'])
   })

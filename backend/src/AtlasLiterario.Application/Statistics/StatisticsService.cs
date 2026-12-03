@@ -56,7 +56,7 @@ public sealed class StatisticsService(IAppDbContext db, ICurrentUser currentUser
             ReadingNow: byStatus.FirstOrDefault(x => x.Status == ReadingStatus.Reading)?.Count ?? 0,
             WantToRead: byStatus.FirstOrDefault(x => x.Status == ReadingStatus.WantToRead)?.Count ?? 0,
             RecentlyFinished: recent,
-            TopCountries: [.. Top(authorsMap, MapType.Authors), .. Top(originsMap, MapType.Origins)],
+            TopCountries: [.. Top(authorsMap, MapType.Authors)], // one geography now: the "Obras" twin would only repeat it
             PassportProgress: Progress(distinct, totalCountries));
     }
 
@@ -150,7 +150,7 @@ public sealed class StatisticsService(IAppDbContext db, ICurrentUser currentUser
         IAppDbContext db, Guid userId, CancellationToken ct)
     {
         var input = await MapInputLoader.LoadAsync(
-            db, userId, MapStatusFilter.Read, includeAuthors: true, includeOrigins: true, includeAuthorNames: false, ct);
+            db, userId, MapStatusFilter.Read, includeAuthorNames: false, ct);
         return (MapAggregator.BuildAuthorsMap(input), MapAggregator.BuildOriginsMap(input), input);
     }
 

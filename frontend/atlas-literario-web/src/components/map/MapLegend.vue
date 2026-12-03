@@ -4,12 +4,14 @@ import { legendTicks, UNEXPLORED_COLOR } from '@/composables/useColorScale'
 import { pluralize } from '@/utils/labels'
 
 /** Legenda com os pontos reais da escala (1 … máximo do mapa), em cores idênticas às do mapa. */
-const props = defineProps<{ maxBookCount: number }>()
+const props = withDefaults(defineProps<{ maxBookCount: number; unit?: 'book' | 'author' }>(), {
+  unit: 'book',
+})
 
 const ticks = computed(() => legendTicks(props.maxBookCount, 5))
 const summary = computed(() =>
   props.maxBookCount > 0
-    ? `Escala logarítmica de 1 a ${pluralize(props.maxBookCount, 'livro', 'livros')}`
+    ? `Escala logarítmica de 1 a ${props.unit === 'author' ? pluralize(props.maxBookCount, 'autor', 'autores') : pluralize(props.maxBookCount, 'livro', 'livros')}`
     : 'Nenhum país explorado',
 )
 </script>

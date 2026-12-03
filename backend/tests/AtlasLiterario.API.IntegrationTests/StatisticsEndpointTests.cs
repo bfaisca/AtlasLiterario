@@ -68,7 +68,7 @@ public sealed class StatisticsEndpointTests(AtlasApiFactory factory) : IClassFix
         dashboard.TotalReadBooks.ShouldBe(1);
         dashboard.WantToRead.ShouldBe(1);
         dashboard.DistinctCountries.ShouldBe(1);
-        dashboard.TopCountries.Select(t => (t.Iso, t.MapType)).ShouldBe([("BRA", MapType.Authors), ("BRA", MapType.Origins)], ignoreOrder: true);
+        dashboard.TopCountries.Select(t => (t.Iso, t.MapType)).ShouldBe([("BRA", MapType.Authors)]); // one geography: the "Obras" twin is not repeated
         dashboard.PassportProgress.TotalCountries.ShouldBe(250);
         var json = JsonNode.Parse(dashboardBody)!;
         foreach (var key in new[] { "totalReadBooks", "totalAuthors", "countriesByAuthors", "countriesByOrigins", "distinctCountries",
