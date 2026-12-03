@@ -52,6 +52,7 @@ public sealed class BookService(
 
         var book = new Book(request.Title, now);
         ApplyBibliographicData(book, request);
+        await FillMissingDescriptionAsync(book, ct);
         await ApplyCoverAsync(book, request.CoverUrl, isNew: true, ct);
         await EnsureIsbnAvailableAsync(book, ct);
         db.Books.Add(book);
@@ -77,8 +78,14 @@ public sealed class BookService(
         var authorRefs = ValidateRequest(request);
         var now = clock.UtcNow;
 
+        var hadDescription = !string.IsNullOrWhiteSpace(book.Description);
         book.SetTitle(request.Title);
         ApplyBibliographicData(book, request);
+        if (!hadDescription)
+        {
+            // Only fills a book that had none: clearing an existing synopsis is a deliberate edit and is kept.
+            await FillMissingDescriptionAsync(book, ct);
+        }
         await ApplyCoverAsync(book, request.CoverUrl, isNew: false, ct);
         await EnsureIsbnAvailableAsync(book, ct);
 
@@ -286,6 +293,15 @@ public sealed class BookService(
         }
 
         return refs;
+    }
+
+    /// <summary>When the user left the synopsis empty, borrows it from the bibliographic sources by ISBN (best effort).</summary>
+    private async Task FillMissingDescriptionAsync(Book book, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(book.Description) && (book.Isbn13 ?? book.Isbn10) is { } isbn)
+        {
+            book.Description = Clean(await importService.FindDescriptionByIsbnAsync(isbn, ct), int.MaxValue);
+        }
     }
 
     private static void ApplyBibliographicData(Book book, CreateBookRequest request)

@@ -66,11 +66,19 @@ public interface IGeoResolver              // Wikidata
 - Opção `BrasilApi__Providers` (ex.: `cbl,mercado-editorial`) restringe os provedores; vazio por padrão. O formato do parâmetro `providers` não foi verificado contra o serviço real — ative só depois de testar.
 - Mesmo pipeline das demais: timeout de 4 s, 1 retry em 5xx/timeout, cache de 30 dias, pausa em 429 e falha parcial sem derrubar a busca. O fixture dos testes segue o corpo documentado, preenchido com dados de uma edição real; **não foi gravado do serviço**.
 
+## 3.2 Sinopse automática (v1.16)
+
+Quando o usuário não digita a descrição e o livro tem ISBN, o backend busca a sinopse pelo ISBN nas fontes, na ordem Google Books → Open Library → BrasilAPI, e usa a primeira não vazia:
+- **Cadastro manual** (`POST /books`): preenche `description` vazia.
+- **Edição** (`PUT /books/{id}`): só preenche se o livro **não tinha** descrição; se o usuário apagar uma existente, ela fica vazia (edição deliberada).
+- **Importação** (busca externa): se a fonte escolhida não traz sinopse, pega das outras (mesmo ISBN, mesma edição).
+- Melhor esforço: no máximo 6 s e nunca mais que o orçamento restante da requisição; falha ou indisponibilidade de fontes não impede o cadastro (descrição fica vazia). Texto digitado pelo usuário nunca é sobrescrito. Livros já existentes não são preenchidos retroativamente.
+
 ## 4. Consolidação e prioridade
 
 | Campo | Prioridade |
 |---|---|
-| Título, subtítulo, editora, sinopse, capa | Manual > Google Books > Open Library |
+| Título, subtítulo, editora, sinopse, capa | Manual > Google Books > Open Library > BrasilAPI (sinopse: a primeira fonte que tiver) |
 | ISBN-13/10 | Google Books ∪ Open Library (validação de dígito verificador) |
 | Ano de publicação | Manual > Open Library `first_publish_year` > Google Books |
 | Autores (identidade) | Open Library (author key + QID) > nomes do Google Books |

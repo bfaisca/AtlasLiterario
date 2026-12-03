@@ -30,6 +30,12 @@ public interface IBookImportService
 
     /// <summary>Re-resolves author identities and geography for an existing book. Manual relations are preserved.</summary>
     Task EnrichAsync(Guid bookId, CancellationToken ct);
+
+    /// <summary>
+    /// Best-effort synopsis for an ISBN, asking each bibliographic source in priority order (Google Books, Open Library,
+    /// BrasilAPI) and keeping the first non-empty one. Returns null when none has it or the sources are unavailable; never throws.
+    /// </summary>
+    Task<string?> FindDescriptionByIsbnAsync(string? isbn, CancellationToken ct);
 }
 
 public sealed partial class BookImportService(
@@ -45,6 +51,7 @@ public sealed partial class BookImportService(
     public static readonly TimeSpan EnrichmentBudget = DefaultEnrichmentSettings.DefaultBudget;
 
     private static readonly TimeSpan MaxComplementTime = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan MaxDescriptionTime = TimeSpan.FromSeconds(6);
 
     private readonly RequestBudget _budget = requestBudget ?? new RequestBudget();
 
@@ -123,6 +130,11 @@ public sealed partial class BookImportService(
         }
 
         candidate = await ComplementWithOpenLibraryAsync(candidate, ct);
+        if (string.IsNullOrWhiteSpace(candidate.Description))
+        {
+            // The chosen source has no synopsis: borrow it from the others (same ISBN, so same edition).
+            candidate = candidate with { Description = await FindDescriptionAsync(candidate.Isbn13, candidate.Provider, ct) };
+        }
 
         var bookId = await FindExistingBookAsync(candidate, ct);
         if (bookId is not null)
@@ -156,6 +168,44 @@ public sealed partial class BookImportService(
         }
 
         await EnrichGeographyAsync(bookId, reresolveAuthors: true, ct);
+    }
+
+    public Task<string?> FindDescriptionByIsbnAsync(string? isbn, CancellationToken ct) => FindDescriptionAsync(isbn, null, ct);
+
+    private async Task<string?> FindDescriptionAsync(string? isbn, ExternalProvider? skip, CancellationToken ct)
+    {
+        var isbn13 = Isbn.ToIsbn13(isbn);
+        if (isbn13 is null)
+        {
+            return null;
+        }
+
+        // Optional data: at most MaxDescriptionTime in total and never more than what is left of the request budget.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromTicks(Math.Min(MaxDescriptionTime.Ticks, _budget.Remaining.Ticks)));
+        foreach (var provider in providers.Where(p => p.Provider != skip && p.Provider != ExternalProvider.Local).OrderBy(p => p.Provider))
+        {
+            try
+            {
+                var found = (await provider.SearchAsync(new BookSearchQuery(isbn13, BookSearchType.Isbn, 1), limit.Token))
+                    .Select(c => c.Description)
+                    .FirstOrDefault(d => !string.IsNullOrWhiteSpace(d));
+                if (found is not null)
+                {
+                    return found.Trim();
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                LogDescriptionLookupFailed(logger, provider.Provider, ex.GetType().Name);
+                if (limit.IsCancellationRequested)
+                {
+                    return null;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Google Books gives weak author identity: use Open Library (by ISBN) for work id, author keys and first year.</summary>
@@ -649,6 +699,9 @@ public sealed partial class BookImportService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Open Library complement for ISBN {Isbn} failed: {Reason}")]
     private static partial void LogComplementFailed(ILogger logger, string? isbn, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Description lookup in {Provider} failed: {Reason}")]
+    private static partial void LogDescriptionLookupFailed(ILogger logger, ExternalProvider provider, string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Author identity resolution for {Source} failed: {Reason}")]
     private static partial void LogAuthorResolutionFailed(ILogger logger, string source, string reason);

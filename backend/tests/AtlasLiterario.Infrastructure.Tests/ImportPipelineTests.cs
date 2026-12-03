@@ -98,6 +98,109 @@ public sealed class ImportPipelineTests : IDisposable
         again.ShouldHaveSingleItem().Source.Provider.ShouldBe(ExternalProvider.Local);
     }
 
+    private const string BrazilianIsbn = "9786599581014";
+
+    private BookService BookServiceWithBrasilApi() =>
+        new(_env.Db, _user, new BookImportService(
+            _env.Db,
+            [_env.GoogleBooks(), _env.OpenLibrary(), _env.BrasilApi()],
+            _env.OpenLibrary(), _env.Wikidata(), _env.Clock, NullLogger<BookImportService>.Instance), _env.Clock);
+
+    private void NoGoogleNoOpenLibrary() =>
+        _env.Http
+            .On("/books/v1/volumes?q=isbn:" + BrazilianIsbn, "googlebooks-search-empty.json")
+            .OnStatus("/isbn/" + BrazilianIsbn + ".json", HttpStatusCode.NotFound);
+
+    private static CreateBookRequest Manual(string? isbn, string? description) =>
+        new("A família do comendador", null, isbn, null, null, null, description, null, null, null, ["Juana Manso"], null);
+
+    [Fact]
+    public async Task Manual_book_without_description_borrows_it_from_the_sources_by_isbn()
+    {
+        NoGoogleNoOpenLibrary();
+        _env.Http.On("/api/isbn/v1/" + BrazilianIsbn, "brasilapi-isbn-9786599581014.json");
+
+        var created = await BookServiceWithBrasilApi().CreateAsync(Manual(BrazilianIsbn, "   "), default);
+
+        created.Description.ShouldBe("Romance de Juana Manso traduzido pela primeira vez no Brasil.");
+    }
+
+    [Fact]
+    public async Task Description_typed_by_the_user_is_kept_and_no_source_is_called()
+    {
+        var created = await BookServiceWithBrasilApi().CreateAsync(Manual(BrazilianIsbn, "Minha sinopse."), default);
+
+        created.Description.ShouldBe("Minha sinopse.");
+        _env.Http.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Manual_book_without_isbn_does_not_look_anything_up()
+    {
+        var created = await BookServiceWithBrasilApi().CreateAsync(Manual(null, null), default);
+
+        created.Description.ShouldBeNull();
+        _env.Http.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Sources_down_never_block_the_manual_registration()
+    {
+        _env.Http
+            .OnStatus("/books/v1/volumes?q=isbn:" + BrazilianIsbn, HttpStatusCode.BadGateway)
+            .OnStatus("/isbn/" + BrazilianIsbn + ".json", HttpStatusCode.BadGateway)
+            .OnStatus("/api/isbn/v1/" + BrazilianIsbn, HttpStatusCode.BadGateway);
+
+        var created = await BookServiceWithBrasilApi().CreateAsync(Manual(BrazilianIsbn, null), default);
+
+        created.Title.ShouldBe("A família do comendador");
+        created.Description.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Editing_fills_a_missing_description_but_never_restores_one_the_user_cleared()
+    {
+        NoGoogleNoOpenLibrary();
+        _env.Http.On("/api/isbn/v1/" + BrazilianIsbn, "brasilapi-isbn-9786599581014.json");
+        var service = BookServiceWithBrasilApi();
+        var created = await service.CreateAsync(Manual(null, "Texto do usuário."), default);
+        _env.Db.UserBooks.Add(new UserBook(_user.UserId!.Value, created.Id, ReadingStatus.WantToRead, null, null, null, null, _env.Clock.UtcNow));
+        await _env.Db.SaveChangesAsync();
+
+        var cleared = await service.UpdateAsync(created.Id, Manual(BrazilianIsbn, null), default);
+        cleared.Description.ShouldBeNull(); // had one: clearing it is deliberate
+
+        var filled = await service.UpdateAsync(created.Id, Manual(BrazilianIsbn, null), default);
+        filled.Description.ShouldBe("Romance de Juana Manso traduzido pela primeira vez no Brasil."); // had none: filled
+    }
+
+    [Fact]
+    public async Task Import_without_synopsis_in_the_chosen_source_borrows_it_from_another_source()
+    {
+        ExternalBookCandidate Candidate(ExternalProvider provider, string? description) => new(
+            provider, BrazilianIsbn, "A família do comendador", null, [new ExternalAuthorRef("Juana Manso", null)], "Pinard",
+            2021, BrazilianIsbn, null, null, description, [], null, null);
+        var google = new StubProvider(ExternalProvider.GoogleBooks, Candidate(ExternalProvider.GoogleBooks, null));
+        var brasil = new StubProvider(ExternalProvider.BrasilApi, Candidate(ExternalProvider.BrasilApi, "Sinopse da BrasilAPI."));
+        var importer = new BookImportService(
+            _env.Db, [google, brasil], _env.OpenLibrary(), _env.Wikidata(), _env.Clock, NullLogger<BookImportService>.Instance);
+
+        var id = await importer.ImportWithoutEnrichmentAsync(new ExternalSourceRef(ExternalProvider.GoogleBooks, BrazilianIsbn), default);
+
+        (await LoadAsync(id)).Description.ShouldBe("Sinopse da BrasilAPI.");
+    }
+
+    private sealed class StubProvider(ExternalProvider provider, ExternalBookCandidate candidate) : IBookSearchProvider
+    {
+        public ExternalProvider Provider => provider;
+
+        public Task<IReadOnlyList<ExternalBookCandidate>> SearchAsync(BookSearchQuery query, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ExternalBookCandidate>>([candidate]);
+
+        public Task<ExternalBookCandidate?> GetAsync(string externalId, CancellationToken ct) =>
+            Task.FromResult<ExternalBookCandidate?>(candidate);
+    }
+
     [Fact]
     public async Task Importing_twice_does_not_duplicate_book_or_author()
     {
