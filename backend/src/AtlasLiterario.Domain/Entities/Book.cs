@@ -26,6 +26,9 @@ public sealed class Book
 
     public string Title { get; private set; } = null!;
 
+    /// <summary>Lower-case, accent-free <see cref="Title"/> used by searches ("familia" finds "família").</summary>
+    public string NormalizedTitle { get; private set; } = string.Empty;
+
     public string? Subtitle { get; set; }
 
     /// <summary>Normalized, check-digit-validated ISBN-13 (deduplication key).</summary>
@@ -68,6 +71,7 @@ public sealed class Book
         }
 
         Title = trimmed;
+        NormalizedTitle = TextNormalizer.NormalizeForComparison(trimmed);
     }
 
     /// <summary>

@@ -143,8 +143,8 @@ public sealed partial class BookSearchService(
                 books = books.Where(b => b.Isbn13 == query.Term);
                 break;
             case BookSearchType.Title:
-                var title = query.Term.ToLowerInvariant();
-                books = books.Where(b => b.Title.ToLower().Contains(title));
+                var title = TextNormalizer.NormalizeForComparison(query.Term);
+                books = books.Where(b => b.NormalizedTitle.Contains(title));
                 break;
             case BookSearchType.Author:
                 var author = TextNormalizer.NormalizeForComparison(query.Term);
@@ -154,9 +154,8 @@ public sealed partial class BookSearchService(
                 // Every word must appear in the title or in an author name.
                 foreach (var token in query.Term.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
-                    var lower = token.ToLowerInvariant();
                     var normalized = TextNormalizer.NormalizeForComparison(token);
-                    books = books.Where(b => b.Title.ToLower().Contains(lower)
+                    books = books.Where(b => b.NormalizedTitle.Contains(normalized)
                                              || b.Authors.Any(ba => ba.Author!.NormalizedName.Contains(normalized)));
                 }
 

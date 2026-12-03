@@ -155,6 +155,12 @@ namespace AtlasLiterario.Infrastructure.Persistence.Migrations
                         .HasColumnName("isbn13")
                         .IsFixedLength();
 
+                    b.Property<string>("NormalizedTitle")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("normalized_title");
+
                     b.Property<string>("OriginalLanguage")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")

@@ -59,9 +59,8 @@ public sealed partial class LibraryService(
 
         if (!string.IsNullOrWhiteSpace(query.Q))
         {
-            var lower = query.Q.Trim().ToLowerInvariant();
             var normalized = TextNormalizer.NormalizeForComparison(query.Q);
-            items = items.Where(ub => ub.Book!.Title.ToLower().Contains(lower)
+            items = items.Where(ub => ub.Book!.NormalizedTitle.Contains(normalized)
                                       || ub.Book.Authors.Any(ba => ba.Author!.NormalizedName.Contains(normalized)));
         }
 

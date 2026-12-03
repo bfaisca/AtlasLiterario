@@ -50,6 +50,7 @@ id uuid PK · user_id FK (cascade) · token_hash **único** · expires_at (1 h) 
 |---|---|---|
 | id | uuid PK | |
 | title | varchar(500) | obrigatório |
+| normalized_title | varchar(500) | título em minúsculas, sem acentos e com espaços simples (`TextNormalizer.NormalizeForComparison`); usado pelas buscas da estante e do catálogo. Migração `AddBookNormalizedTitle` preenche os livros existentes (SQL `translate`, sem extensão `unaccent`) |
 | subtitle | varchar(500) null | |
 | isbn13 | char(13) null | **único parcial** (`WHERE isbn13 IS NOT NULL`) |
 | isbn10 | char(10) null | índice |

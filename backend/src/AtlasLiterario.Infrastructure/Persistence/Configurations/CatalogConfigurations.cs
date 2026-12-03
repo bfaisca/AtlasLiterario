@@ -12,6 +12,7 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Id).ValueGeneratedNever();
         builder.Property(b => b.Title).HasMaxLength(Book.MaxTitleLength).IsRequired();
+        builder.Property(b => b.NormalizedTitle).HasMaxLength(Book.MaxTitleLength).IsRequired();
         builder.Property(b => b.Subtitle).HasMaxLength(500);
         builder.Property(b => b.Isbn13).HasMaxLength(13).IsFixedLength();
         builder.Property(b => b.Isbn10).HasMaxLength(10).IsFixedLength();

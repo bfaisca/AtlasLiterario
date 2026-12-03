@@ -54,6 +54,31 @@ public sealed class LibraryFlowTests(AtlasApiFactory factory) : IClassFixture<At
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString()!;
 
     [Fact]
+    public async Task Library_and_catalog_search_ignore_accents_and_case_in_titles()
+    {
+        var client = await UserClientAsync();
+        var book = await ReadAsync<BookDetailsDto>(
+            await client.PostAsJsonAsync("/api/books", new { title = "A Família do Comendador", authorNames = new[] { "Juana Manso" } }, Json),
+            HttpStatusCode.Created);
+        await ReadAsync<LibraryItemDto>(
+            await client.PostAsJsonAsync("/api/library", new { bookId = book.Id, status = "Read" }, Json), HttpStatusCode.Created);
+
+        foreach (var q in new[] { "familia do comendador", "FAMÍLIA", "família do comendador", "  familia   do  " })
+        {
+            var library = await ReadAsync<PagedResult<LibraryItemDto>>(
+                await client.GetAsync($"/api/library?q={Uri.EscapeDataString(q)}"), HttpStatusCode.OK);
+            library.Items.Select(i => i.Book.Title).ShouldBe(["A Família do Comendador"], $"library q='{q}'");
+        }
+
+        foreach (var type in new[] { "title", "all" })
+        {
+            var catalog = await ReadAsync<List<BookSearchResultDto>>(
+                await client.GetAsync($"/api/books/search?q={(type == "title" ? "familia%20do%20comendador" : "familia%20comendador")}&type={type}"), HttpStatusCode.OK);
+            catalog.ShouldContain(r => r.Title == "A Família do Comendador" && r.BookId == book.Id, $"catalog type={type}");
+        }
+    }
+
+    [Fact]
     public async Task Search_add_list_update_and_delete()
     {
         var client = await UserClientAsync();
