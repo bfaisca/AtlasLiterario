@@ -5,7 +5,12 @@ import { useOwnMapSource } from '@/composables/mapSource'
 import type { MapStatusFilter, MapType } from '@/types/api'
 import { MAP_TYPE_LABELS, pluralize } from '@/utils/labels'
 import { fromRouteMapType, toRouteMapType } from '@/utils/mapType'
-import { booksCountLabel, mapStatusToQuery, parseMapStatusQuery } from '@/utils/mapStatus'
+import {
+  authorsCountLabel,
+  booksCountLabel,
+  mapStatusToQuery,
+  parseMapStatusQuery,
+} from '@/utils/mapStatus'
 import { parseCountryQuery } from '@/utils/mapSelection'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import MapExplorer from '@/components/map/MapExplorer.vue'
@@ -80,7 +85,11 @@ function goToList() {
         <p class="muted map-page__summary" aria-live="polite">
           <template v-if="current">
             {{ pluralize(current.exploredCountries, 'país explorado', 'países explorados') }} ·
-            {{ booksCountLabel(current.totalReadBooks, status) }}
+            {{
+              mapType === 'Authors'
+                ? authorsCountLabel(current.totalAuthorCount, status)
+                : booksCountLabel(current.totalReadBooks, status)
+            }}
           </template>
           <template v-else-if="loading">Carregando…</template>
           <template v-if="current?.countries.length">

@@ -131,6 +131,24 @@ public sealed class MapAggregatorTests
     }
 
     [Fact]
+    public void Total_author_count_counts_each_author_once_even_with_two_nationalities()
+    {
+        var input = new InputBuilder();
+        var dual = input.Author(Japan, UnitedKingdom);
+        var single = input.Author(Brazil);
+        input.Book(ReadingStatus.Read, [dual]);
+        input.Book(ReadingStatus.Read, [dual]);
+        input.Book(ReadingStatus.Read, [single]);
+        input.Book(ReadingStatus.Read, [input.Author()]); // sem nacionalidade: não conta
+
+        foreach (var map in new[] { MapAggregator.BuildAuthorsMap(input.Build()), MapAggregator.BuildOriginsMap(input.Build()) })
+        {
+            map.TotalAuthorCount.ShouldBe(2); // a soma por país seria 3
+            map.Countries.Sum(c => c.AuthorCount).ShouldBe(3);
+        }
+    }
+
+    [Fact]
     public void Explored_countries_counts_each_country_once_and_max_uses_highest_book_count()
     {
         var input = new InputBuilder();

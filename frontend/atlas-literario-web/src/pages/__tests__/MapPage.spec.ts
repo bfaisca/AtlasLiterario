@@ -39,6 +39,7 @@ const authors: MapDataDto = {
   exploredCountries: 2,
   maxBookCount: 3,
   maxAuthorCount: 3,
+  totalAuthorCount: 4,
   unknownBookCount: 2,
   countries: [country('FRA', 'França', 3), country('BRA', 'Brasil', 2)],
 }
@@ -49,6 +50,7 @@ const origins: MapDataDto = {
   exploredCountries: 1,
   maxBookCount: 2,
   maxAuthorCount: 2,
+  totalAuthorCount: 2,
   unknownBookCount: 0,
   countries: [country('BRA', 'Brasil', 2)],
 }
@@ -218,6 +220,7 @@ describe('MapPage (URL e seleção)', () => {
       countries: [],
       maxBookCount: 0,
       maxAuthorCount: 0,
+      totalAuthorCount: 0,
       unknownBookCount: 0,
     })
     const { wrapper } = await setup('/map/authors')
@@ -258,7 +261,14 @@ describe('MapPage (URL e seleção)', () => {
       expect(router.currentRoute.value.query.status).toBeUndefined()
       expect(wrapper.find('[data-testid="status-scope-note"]').exists()).toBe(false)
       expect(mapsApi.get).toHaveBeenCalledWith('Authors')
+      expect(wrapper.text()).toContain('4 autores lidos') // aba Autores: autores, não livros
+      expect(wrapper.text()).not.toContain('5 livros lidos')
+    })
+
+    it('aba Obras resume em livros lidos', async () => {
+      const { wrapper } = await setup('/map/origins')
       expect(wrapper.text()).toContain('5 livros lidos')
+      expect(wrapper.text()).not.toContain('autores lidos')
     })
 
     it('lê ?status= da URL, envia à API e avisa que Passaporte só conta lidos', async () => {
@@ -268,7 +278,7 @@ describe('MapPage (URL e seleção)', () => {
       expect(wrapper.find('[data-testid="status-scope-note"]').text()).toContain(
         'o Passaporte e as estatísticas contam apenas livros lidos',
       )
-      expect(wrapper.text()).toContain('5 livros que quero ler')
+      expect(wrapper.text()).toContain('4 autores que quero ler')
     })
 
     it('valor inválido em ?status= cai no padrão', async () => {
@@ -286,7 +296,7 @@ describe('MapPage (URL e seleção)', () => {
       expect(mapsApi.get).toHaveBeenCalledWith('Authors', 'All')
       expect(mapsApi.getCountryDetail).toHaveBeenLastCalledWith('Authors', 'FRA', 'All')
       expect(wrapper.find('[data-testid="country-panel"]').exists()).toBe(true)
-      expect(wrapper.text()).toContain('5 livros')
+      expect(wrapper.text()).toContain('4 autores')
 
       await statusRadio(wrapper, 'Lido').trigger('click')
       await flushPromises()

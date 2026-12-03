@@ -330,6 +330,8 @@ export interface MapDataDto {
   maxBookCount: number
   /** v1.14: escala de cores da aba Autores (a aba Obras usa `maxBookCount`) */
   maxAuthorCount: number
+  /** v1.14: autores distintos com nacionalidade conhecida (autor com 2 nacionalidades conta uma vez) */
+  totalAuthorCount: number
   /** livros lidos sem país conhecido neste mapa */
   unknownBookCount: number
   /** apenas países com bookCount ≥ 1 */

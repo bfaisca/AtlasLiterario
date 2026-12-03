@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  authorsCountLabel,
   booksCountLabel,
   mapStatusToApiParam,
   mapStatusToQuery,
@@ -40,5 +41,8 @@ describe('filtro de status do mapa', () => {
     expect(booksCountLabel(3, 'WantToRead')).toBe('3 livros que quero ler')
     expect(booksCountLabel(1, 'Reading')).toBe('1 livro em leitura')
     expect(booksCountLabel(2, 'Abandoned')).toBe('2 livros abandonados')
+    expect(authorsCountLabel(7, 'Read')).toBe('7 autores lidos')
+    expect(authorsCountLabel(1, 'Read')).toBe('1 autor lido')
+    expect(authorsCountLabel(2, 'All')).toBe('2 autores')
   })
 })

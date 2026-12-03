@@ -183,7 +183,8 @@ public static class MapAggregator
                 unknownBookCount,
                 countries,
                 status.ToString(),
-                countries.Count == 0 ? 0 : countries.Max(c => c.AuthorCount));
+                countries.Count == 0 ? 0 : countries.Max(c => c.AuthorCount),
+                _byIso.Values.SelectMany(e => e.Authors).Distinct().Count());
         }
     }
 }

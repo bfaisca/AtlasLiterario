@@ -128,6 +128,7 @@ export function computeMapData(
     exploredCountries: data.length,
     maxBookCount: data.reduce((max, d) => Math.max(max, d.bookCount), 0),
     maxAuthorCount: data.reduce((max, d) => Math.max(max, d.authorCount ?? 0), 0),
+    totalAuthorCount: new Set([...byCountry.values()].flatMap((e) => [...e.authors])).size,
     unknownBookCount,
     countries: data,
   }

@@ -28,6 +28,20 @@ export function booksCountLabel(count: number, status: MapStatusFilter): string 
   return pluralize(count, singular, plural)
 }
 
+const AUTHOR_NOUNS: Record<MapStatusFilter, [singular: string, plural: string]> = {
+  Read: ['autor lido', 'autores lidos'],
+  All: ['autor', 'autores'],
+  WantToRead: ['autor que quero ler', 'autores que quero ler'],
+  Reading: ['autor em leitura', 'autores em leitura'],
+  Abandoned: ['autor abandonado', 'autores abandonados'],
+}
+
+/** "7 autores lidos", "1 autor em leitura"… (aba Autores do mapa). */
+export function authorsCountLabel(count: number, status: MapStatusFilter): string {
+  const [singular, plural] = AUTHOR_NOUNS[status]
+  return pluralize(count, singular, plural)
+}
+
 /** `?status=` → filtro válido; ausente, inválido ou igual ao padrão resulta em `Read`. */
 export function parseMapStatusQuery(
   value: LocationQueryValue | LocationQueryValue[] | undefined,

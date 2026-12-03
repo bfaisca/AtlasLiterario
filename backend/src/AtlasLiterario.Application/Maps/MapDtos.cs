@@ -4,7 +4,8 @@ namespace AtlasLiterario.Application.Maps;
 
 /// <remarks>Both map types share the same geography (the citizenship of the authors); they differ only in the metric the client
 /// colors by: Authors → <c>AuthorCount</c> (scale <c>MaxAuthorCount</c>), Origins ("Obras") → <c>BookCount</c> (scale <c>MaxBookCount</c>).
-/// <c>TotalReadBooks</c> counts the books of the applied <c>Status</c> filter (the name is kept for compatibility; with the default it is the Read total).</remarks>
+/// <c>TotalReadBooks</c> counts the books of the applied <c>Status</c> filter (the name is kept for compatibility; with the default it is the Read total).
+/// <c>TotalAuthorCount</c> = distinct authors with a known citizenship in that set (an author with two nationalities counts once).</remarks>
 public sealed record MapDataDto(
     MapType MapType,
     int TotalReadBooks,
@@ -13,7 +14,8 @@ public sealed record MapDataDto(
     int UnknownBookCount,
     IReadOnlyList<CountryMapDatum> Countries,
     string Status,
-    int MaxAuthorCount = 0);
+    int MaxAuthorCount = 0,
+    int TotalAuthorCount = 0);
 
 /// <summary>Map-layer input, independent of the visual library.</summary>
 /// <param name="Iso">= geoJsonId (ISO_A3).</param>

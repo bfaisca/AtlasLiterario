@@ -66,6 +66,7 @@ const mapFor = (mapType: MapType): MapDataDto => ({
   exploredCountries: 1,
   maxBookCount: 1,
   maxAuthorCount: 1,
+  totalAuthorCount: 1,
   unknownBookCount: 0,
   countries: [country('COL', 'Colômbia')],
 })
