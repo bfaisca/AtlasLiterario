@@ -9,6 +9,7 @@ import type { MapType } from '@/types/api'
 import { formatDate } from '@/utils/format'
 import { normalizeHandle } from '@/utils/handle'
 import { MAP_TYPE_LABELS, pluralize } from '@/utils/labels'
+import { authorsCountLabel, booksCountLabel } from '@/utils/mapStatus'
 import { parseCountryQuery } from '@/utils/mapSelection'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -212,7 +213,11 @@ const mapCurrent = computed(() => source.data(mapType.value, 'Read'))
             <template v-if="mapCurrent">
               {{ MAP_TYPE_LABELS[mapType] }} ·
               {{ pluralize(mapCurrent.exploredCountries, 'país explorado', 'países explorados') }} ·
-              {{ pluralize(mapCurrent.totalReadBooks, 'livro lido', 'livros lidos') }}
+              {{
+                mapType === 'Authors'
+                  ? authorsCountLabel(mapCurrent.totalAuthorCount, 'Read')
+                  : booksCountLabel(mapCurrent.totalReadBooks, 'Read')
+              }}
             </template>
             <template v-else>{{ MAP_TYPE_LABELS[mapType] }}</template>
           </p>
